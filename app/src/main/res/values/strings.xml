@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">O2P HUD</string>
+    <string name="tile_label">Perf overlay</string>
+    <string name="app_subtitle">Performance overlay</string>
+
+    <string name="nav_overlay">Overlay</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_permissions">Permissions</string>
+    <string name="nav_diagnostics">Diagnostics</string>
+
+    <string name="service_running">Running</string>
+    <string name="service_stopped">Stopped</string>
+    <string name="overlay_on">On</string>
+    <string name="overlay_off">Off</string>
+</resources>

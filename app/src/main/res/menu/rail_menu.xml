@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_overlay"
+        android:icon="@drawable/ic_nav_overlay"
+        android:title="@string/nav_overlay" />
+    <item
+        android:id="@+id/nav_stats"
+        android:icon="@drawable/ic_nav_stats"
+        android:title="@string/nav_stats" />
+    <item
+        android:id="@+id/nav_permissions"
+        android:icon="@drawable/ic_nav_permissions"
+        android:title="@string/nav_permissions" />
+    <item
+        android:id="@+id/nav_diagnostics"
+        android:icon="@drawable/ic_nav_diagnostics"
+        android:title="@string/nav_diagnostics" />
+</menu>

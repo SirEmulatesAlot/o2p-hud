@@ -1,0 +1,167 @@
+package com.o2phud.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+public final class Prefs {
+    private static final String FILE = "o2p_hud";
+    private static final String KEY_ORDER = "order";
+    private static final String KEY_SELECTED = "selected";
+    private static final String KEY_ROWS = "rows";
+    private static final String KEY_COLS = "cols";
+    private static final String KEY_LAYOUT = "layout";
+    private static final String KEY_OPACITY = "opacity";
+    private static final String KEY_RUNNING = "running";
+    private static final String KEY_START_BOOT = "start_boot";
+    private static final String KEY_X = "x";
+    private static final String KEY_Y = "y";
+
+    private Prefs() {}
+
+    public static SharedPreferences sp(Context context) {
+        return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    public static List<Metric> getOrder(Context context) {
+        String raw = sp(context).getString(KEY_ORDER, null);
+        List<Metric> out = new ArrayList<>();
+        Set<Metric> seen = new LinkedHashSet<>();
+        if (raw != null) {
+            for (String part : raw.split(",")) {
+                Metric m = Metric.fromId(part.trim());
+                if (m != null && seen.add(m)) out.add(m);
+            }
+        }
+        for (Metric m : Metric.defaultOrder()) {
+            if (seen.add(m)) out.add(m);
+        }
+        return out;
+    }
+
+    public static void setOrder(Context context, List<Metric> order) {
+        StringBuilder b = new StringBuilder();
+        for (Metric m : order) {
+            if (b.length() > 0) b.append(',');
+            b.append(m.id);
+        }
+        sp(context).edit().putString(KEY_ORDER, b.toString()).apply();
+    }
+
+    public static Set<Metric> getSelected(Context context) {
+        SharedPreferences p = sp(context);
+        Set<Metric> out = new LinkedHashSet<>();
+        if (!p.contains(KEY_SELECTED)) {
+            out.addAll(Metric.defaultSelected());
+            return out;
+        }
+        String raw = p.getString(KEY_SELECTED, "");
+        if (raw != null) {
+            for (String part : raw.split(",")) {
+                Metric m = Metric.fromId(part.trim());
+                if (m != null) out.add(m);
+            }
+        }
+        return out;
+    }
+
+    public static void setSelected(Context context, Set<Metric> selected) {
+        StringBuilder b = new StringBuilder();
+        for (Metric m : getOrder(context)) {
+            if (selected.contains(m)) {
+                if (b.length() > 0) b.append(',');
+                b.append(m.id);
+            }
+        }
+        sp(context).edit().putString(KEY_SELECTED, b.toString()).apply();
+    }
+
+    public static List<Metric> selectedInOrder(Context context) {
+        Set<Metric> selected = getSelected(context);
+        List<Metric> out = new ArrayList<>();
+        for (Metric m : getOrder(context)) {
+            if (selected.contains(m)) out.add(m);
+        }
+        return out;
+    }
+
+    public static int getRows(Context context) {
+        return Math.max(1, Math.min(5, sp(context).getInt(KEY_ROWS, 2)));
+    }
+
+    public static int getCols(Context context) {
+        return Math.max(1, Math.min(6, sp(context).getInt(KEY_COLS, 3)));
+    }
+
+    public static void setGrid(Context context, int rows, int cols) {
+        sp(context).edit()
+                .putInt(KEY_ROWS, Math.max(1, Math.min(5, rows)))
+                .putInt(KEY_COLS, Math.max(1, Math.min(6, cols)))
+                .apply();
+    }
+
+    public static int capacity(Context context) {
+        return getRows(context) * getCols(context);
+    }
+
+    /** Drops selected metrics beyond the slot capacity, keeping order. Returns how many were removed. */
+    public static int trimToCapacity(Context context) {
+        int cap = capacity(context);
+        List<Metric> selected = selectedInOrder(context);
+        if (selected.size() <= cap) return 0;
+        int removed = selected.size() - cap;
+        Set<Metric> keep = new LinkedHashSet<>();
+        for (int i = 0; i < cap; i++) keep.add(selected.get(i));
+        setSelected(context, keep);
+        return removed;
+    }
+
+    public static String getLayout(Context context) {
+        String v = sp(context).getString(KEY_LAYOUT, "grid");
+        return "list".equals(v) ? "list" : "grid";
+    }
+
+    public static void setLayout(Context context, String layout) {
+        sp(context).edit().putString(KEY_LAYOUT, "list".equals(layout) ? "list" : "grid").apply();
+    }
+
+    public static float getOpacity(Context context) {
+        return Math.max(0.6f, Math.min(1f, sp(context).getFloat(KEY_OPACITY, 0.94f)));
+    }
+
+    public static void setOpacity(Context context, float value) {
+        sp(context).edit().putFloat(KEY_OPACITY, Math.max(0.6f, Math.min(1f, value))).apply();
+    }
+
+    public static boolean isRunning(Context context) {
+        return sp(context).getBoolean(KEY_RUNNING, false);
+    }
+
+    public static void setRunning(Context context, boolean running) {
+        sp(context).edit().putBoolean(KEY_RUNNING, running).apply();
+    }
+
+    public static boolean startOnBoot(Context context) {
+        return sp(context).getBoolean(KEY_START_BOOT, false);
+    }
+
+    public static void setStartOnBoot(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_START_BOOT, value).apply();
+    }
+
+    public static int getX(Context context) {
+        return sp(context).getInt(KEY_X, -1);
+    }
+
+    public static int getY(Context context) {
+        return sp(context).getInt(KEY_Y, -1);
+    }
+
+    public static void setPosition(Context context, int x, int y) {
+        sp(context).edit().putInt(KEY_X, x).putInt(KEY_Y, y).apply();
+    }
+}
