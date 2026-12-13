@@ -14,5 +14,8 @@ captures/
 *.keystore
 keystore.properties
 
+# Local macOS launcher
+Open APK Folder.app/
+
 # OS
 .DS_Store
