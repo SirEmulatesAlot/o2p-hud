@@ -20,6 +20,8 @@ public final class FpsCollector {
     private final PServerClient shell;
     private final RootLines rootLines;
     private final FpsTracker tracker = new FpsTracker();
+    private final String ownPackage;
+    private final String launcherPackage;
 
     private String foregroundPackage;
     private String layer;
@@ -27,35 +29,51 @@ public final class FpsCollector {
     private int candidateIndex;
     private int staleTicks;
     private long lastResolve;
+    private long lastPackageAt;
     private Long lastFlips;
     private long lastFlipsAt;
+    private Sample lastSample;
+    private long lastSampleAt;
 
     public FpsCollector(Context context, PServerClient shell, RootLines rootLines) {
         this.context = context.getApplicationContext();
         this.shell = shell;
         this.rootLines = rootLines;
+        this.ownPackage = this.context.getPackageName();
+        this.launcherPackage = UsageAccess.launcherPackage(this.context);
     }
 
     public Sample sample(boolean enabled) {
         if (!enabled || rootLines == null) return null;
+        long now = SystemClock.elapsedRealtime();
         String pkg = UsageAccess.foregroundPackage(context);
-        if (pkg == null) return null;
-        String own = context.getPackageName();
-        String launcher = UsageAccess.launcherPackage(context);
-        if (pkg.equals(own) || pkg.equals(launcher) || "com.android.systemui".equals(pkg)) {
-            tracker.clear();
-            foregroundPackage = null;
-            layer = null;
-            candidates.clear();
+
+        // UsageStats can briefly return null during activity transitions. Keep the last
+        // foreground package for a few seconds instead of blanking FPS.
+        if (pkg == null) {
+            if (foregroundPackage != null && now - lastPackageAt <= 5_000L) {
+                pkg = foregroundPackage;
+            } else {
+                return cachedIfRecent(now);
+            }
+        }
+
+        if (pkg.equals(ownPackage) || pkg.equals(launcherPackage) || "com.android.systemui".equals(pkg)) {
+            resetAll();
             return null;
         }
 
         if (!pkg.equals(foregroundPackage)) {
             foregroundPackage = pkg;
+            lastPackageAt = now;
+            lastSample = null;
+            lastSampleAt = 0L;
             resolveLayer(pkg);
+        } else {
+            lastPackageAt = now;
         }
 
-        if (layer == null && SystemClock.elapsedRealtime() - lastResolve > 5_000L) {
+        if (layer == null && now - lastResolve > 5_000L) {
             resolveLayer(pkg);
         }
 
@@ -69,11 +87,11 @@ public final class FpsCollector {
                 staleTicks = 0;
                 Float fps = tracker.fps();
                 if (fps != null) {
-                    return new Sample(fps, tracker.frameTimeMs(), tracker.onePercentLow(), layer);
+                    return cache(new Sample(fps, tracker.frameTimeMs(), tracker.onePercentLow(), layer), now);
                 }
             } else {
                 staleTicks++;
-                if (staleTicks >= 3) {
+                if (staleTicks >= 5) {
                     staleTicks = 0;
                     candidateIndex++;
                     if (candidateIndex >= candidates.size()) {
@@ -86,7 +104,37 @@ public final class FpsCollector {
             }
         }
 
-        return pageFlipFallback(pkg);
+        // A valid sample stays visible briefly while the layer/command is being re-resolved.
+        Sample cached = cachedIfRecent(now);
+        if (cached != null) return cached;
+
+        if (layer == null && candidates.isEmpty()) {
+            Sample pageFlips = pageFlipFallback(pkg);
+            return pageFlips == null ? null : cache(pageFlips, now);
+        }
+        return null;
+    }
+
+    private Sample cache(Sample sample, long now) {
+        lastSample = sample;
+        lastSampleAt = now;
+        return sample;
+    }
+
+    private Sample cachedIfRecent(long now) {
+        if (lastSample != null && now - lastSampleAt <= 3_000L) return lastSample;
+        return null;
+    }
+
+    private void resetAll() {
+        tracker.clear();
+        foregroundPackage = null;
+        layer = null;
+        candidates.clear();
+        lastSample = null;
+        lastSampleAt = 0L;
+        lastPackageAt = 0L;
+        staleTicks = 0;
     }
 
     private void resolveLayer(String pkg) {

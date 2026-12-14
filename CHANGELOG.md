@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.1 — FPS stability patch
+
+- Keep the last valid FPS/frame-time/1% low for up to 3 seconds while the foreground package or SurfaceFlinger layer is being re-resolved
+- Keep the last foreground package through transient UsageStats gaps
+- Delay layer switching from 3 to 5 stale samples to avoid unnecessary FPS dropouts
+- Cache the launcher package name once instead of resolving it every second
+- Do not fall back to whole-display page flips while a game layer is known but temporarily stalled
+
 ## v0.1.0 — first build
 
 - Native 16:9 Material 3 settings surface for the O2P
