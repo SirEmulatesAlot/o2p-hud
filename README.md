@@ -12,6 +12,7 @@ A native-looking performance overlay for the **AYN Odin 2 Portal**. No root and 
 - **Battery %, whole-device watts, and estimated time left**
 - Top-left overlay with individually selectable stats
 - Custom stat order with drag handles
+- **Pinch the live HUD to shrink it** (60%–100%), plus a **HUD size** slider in Settings
 - Explicit **rows × columns** grid, plus a list layout
 - Native **Material 3** settings surface at 16:9 landscape
 - **Quick Settings tile**: tap to toggle the service, long-press for settings
@@ -39,9 +40,11 @@ A native-looking performance overlay for the **AYN Odin 2 Portal**. No root and 
 
 > Screenshots were captured on an Android emulator. FPS, CPU, and GPU show `--` there because the emulator has no PServerBinder, cpuidle, or kgsl nodes. Those paths need validation on the O2P.
 
+At 60% HUD size the same 2×3 layout becomes a thin top bar: [overlay-60.png](docs/screenshots/overlay-60.png).
+
 ## Install
 
-1. Download `O2P-HUD-v0.1.1.apk` from `releases/v0.1.1/`.
+1. Download `O2P-HUD-v0.1.2.apk` from `releases/v0.1.2/`.
 2. Sideload it on the O2P.
 3. Open **O2P HUD** and grant:
    - **Display over other apps**
@@ -60,7 +63,7 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 - Power is **whole-device draw**, not per-game power. Time remaining is an estimate and hides while charging.
 - Android owns the shade; this app can supply a standard Quick Settings tile but cannot inject a custom panel into System UI without root.
 - Some system screens intentionally hide non-system overlays (for example, system Settings).
-- This is v0.1.1. FPS/GPU paths are built from the known O2P/PServer approach but still need a real-device test.
+- This is v0.1.2. FPS/GPU paths are built from the known O2P/PServer approach but still need a real-device test.
 
 ## Diagnostics
 

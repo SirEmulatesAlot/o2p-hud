@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.2 — HUD resize
+
+- Pinch the live HUD with two fingers to shrink it (60%–100%)
+- HUD size slider in Settings → Stats → Layout
+- Scales text, padding, spacing, corner radius, and overlay width together
+- Default remains 100%, so existing layouts are unchanged
+- Pinch and drag/long-press are arbitrated so they don’t fight each other
+- Size is saved and applied after service restarts
+
 ## v0.1.1 — FPS stability patch
 
 - Keep the last valid FPS/frame-time/1% low for up to 3 seconds while the foreground package or SurfaceFlinger layer is being re-resolved

@@ -66,6 +66,8 @@ public class MainActivity extends AppCompatActivity {
     private Chip chip2x5;
     private MaterialButtonToggleGroup layoutToggle;
     private Slider opacitySlider;
+    private Slider sizeSlider;
+    private TextView sizeValue;
     private StatsAdapter adapter;
     private ItemTouchHelper itemTouchHelper;
 
@@ -112,6 +114,8 @@ public class MainActivity extends AppCompatActivity {
         chip2x5 = findViewById(R.id.chip2x5);
         layoutToggle = findViewById(R.id.layoutToggle);
         opacitySlider = findViewById(R.id.opacitySlider);
+        sizeSlider = findViewById(R.id.sizeSlider);
+        sizeValue = findViewById(R.id.sizeValue);
 
         permOverlayStatus = findViewById(R.id.permOverlayStatus);
         permUsageStatus = findViewById(R.id.permUsageStatus);
@@ -236,12 +240,20 @@ public class MainActivity extends AppCompatActivity {
             refreshOverlay();
         });
 
+        sizeSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (binding || !fromUser) return;
+            Prefs.setScale(this, value);
+            updateSizeValue(value);
+            refreshOverlay();
+        });
+
         findViewById(R.id.resetStats).setOnClickListener(v -> {
             Prefs.setOrder(this, Metric.defaultOrder());
             Prefs.setSelected(this, new LinkedHashSet<>(Metric.defaultSelected()));
             Prefs.setGrid(this, 2, 3);
             Prefs.setLayout(this, "grid");
             Prefs.setOpacity(this, 0.94f);
+            Prefs.setScale(this, 1.0f);
             bindFromPrefs();
             refreshOverlay();
         });
@@ -327,9 +339,18 @@ public class MainActivity extends AppCompatActivity {
         startOnBootSwitch.setChecked(Prefs.startOnBoot(this));
         layoutToggle.check(Prefs.getLayout(this).equals("list") ? R.id.btnList : R.id.btnGrid);
         opacitySlider.setValue(Math.max(0.6f, Math.min(1.0f, Prefs.getOpacity(this))));
+        float scale = Prefs.getScale(this);
+        sizeSlider.setValue(scale);
+        updateSizeValue(scale);
         updateGridUi();
         updateServiceStatus();
         binding = false;
+    }
+
+    private void updateSizeValue(float scale) {
+        if (sizeValue != null) {
+            sizeValue.setText(Math.round(scale * 100f) + "%");
+        }
     }
 
     private void updateGridUi() {

@@ -36,7 +36,7 @@ public final class OverlayHudView extends LinearLayout {
         primary = context.getColor(R.color.overlay_primary);
         onSurface = context.getColor(R.color.overlay_on_surface);
         onSurfaceVariant = context.getColor(R.color.overlay_on_surface_variant);
-        applyBackground(0.94f);
+        applyBackground(0.94f, 1f);
     }
 
     public static int usedColumns(int cols, int count, String layout) {
@@ -44,38 +44,42 @@ public final class OverlayHudView extends LinearLayout {
         return Math.min(cols, Math.max(1, count));
     }
 
-    public void applyBackground(float opacity) {
+    public void applyBackground(float opacity, float scale) {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dp(18));
+        bg.setCornerRadius(dp(18f * scale));
         int base = Color.rgb(26, 28, 34);
         int alpha = Math.round(255 * Math.max(0.6f, Math.min(1f, opacity)));
         bg.setColor(ColorUtils.setAlphaComponent(base, alpha));
-        bg.setStroke(dp(1), 0x33FFFFFF);
+        bg.setStroke(Math.max(1, dp(scale)), 0x33FFFFFF);
         setBackground(bg);
     }
 
-    public void configure(List<Metric> metrics, int rows, int cols, String layout, float opacity) {
+    public void configure(List<Metric> metrics, int rows, int cols, String layout,
+                          float opacity, float scale) {
         removeAllViews();
         valueViews.clear();
-        applyBackground(opacity);
+        float s = Math.max(0.5f, Math.min(1.1f, scale));
+        setPadding(dp(14f * s), dp(12f * s), dp(14f * s), dp(12f * s));
+        setElevation(dp(8f * s));
+        applyBackground(opacity, s);
         if (metrics.isEmpty()) {
             TextView empty = new TextView(getContext());
             empty.setText("Choose stats");
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f * s);
             empty.setTextColor(onSurfaceVariant);
             addView(empty);
             return;
         }
 
         if ("list".equals(layout)) {
-            configureList(metrics);
+            configureList(metrics, s);
         } else {
-            configureGrid(metrics, rows, cols);
+            configureGrid(metrics, rows, cols, s);
         }
     }
 
-    private void configureGrid(List<Metric> metrics, int rows, int cols) {
+    private void configureGrid(List<Metric> metrics, int rows, int cols, float scale) {
         int usedCols = usedColumns(cols, metrics.size(), "grid");
         int rowCount = (int) Math.ceil(metrics.size() / (double) usedCols);
         for (int r = 0; r < rowCount; r++) {
@@ -85,7 +89,7 @@ public final class OverlayHudView extends LinearLayout {
             if (r > 0) {
                 LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-                rp.topMargin = dp(10);
+                rp.topMargin = dp(10f * scale);
                 row.setLayoutParams(rp);
             }
             for (int c = 0; c < usedCols; c++) {
@@ -96,7 +100,7 @@ public final class OverlayHudView extends LinearLayout {
                     space.setLayoutParams(sp);
                     row.addView(space);
                 } else {
-                    row.addView(makeCell(metrics.get(idx), false),
+                    row.addView(makeCell(metrics.get(idx), false, scale),
                             new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
                 }
             }
@@ -104,29 +108,29 @@ public final class OverlayHudView extends LinearLayout {
         }
     }
 
-    private void configureList(List<Metric> metrics) {
+    private void configureList(List<Metric> metrics, float scale) {
         for (int i = 0; i < metrics.size(); i++) {
-            View cell = makeCell(metrics.get(i), true);
+            View cell = makeCell(metrics.get(i), true, scale);
             addView(cell);
             if (i < metrics.size() - 1) {
                 View divider = new View(getContext());
                 divider.setBackgroundColor(0x14FFFFFF);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT, dp(1));
-                lp.topMargin = dp(7);
-                lp.bottomMargin = dp(7);
+                        LayoutParams.MATCH_PARENT, Math.max(1, dp(scale)));
+                lp.topMargin = dp(7f * scale);
+                lp.bottomMargin = dp(7f * scale);
                 addView(divider, lp);
             }
         }
     }
 
-    private View makeCell(Metric metric, boolean list) {
+    private View makeCell(Metric metric, boolean list, float scale) {
         if (list) {
             LinearLayout row = new LinearLayout(getContext());
             row.setOrientation(HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView label = makeLabel(metric);
-            TextView value = makeValue(metric);
+            TextView label = makeLabel(metric, scale);
+            TextView value = makeValue(metric, scale);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
             row.addView(label, lp);
             row.addView(value);
@@ -137,21 +141,21 @@ public final class OverlayHudView extends LinearLayout {
         LinearLayout cell = new LinearLayout(getContext());
         cell.setOrientation(VERTICAL);
         cell.setGravity(Gravity.START);
-        TextView label = makeLabel(metric);
-        TextView value = makeValue(metric);
+        TextView label = makeLabel(metric, scale);
+        TextView value = makeValue(metric, scale);
         cell.addView(label);
         LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(
                 LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        vp.topMargin = dp(2);
+        vp.topMargin = dp(2f * scale);
         cell.addView(value, vp);
         valueViews.put(metric, value);
         return cell;
     }
 
-    private TextView makeLabel(Metric metric) {
+    private TextView makeLabel(Metric metric, float scale) {
         TextView v = new TextView(getContext());
         v.setText(metric.label);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f * scale);
         v.setTextColor(onSurfaceVariant);
         v.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         v.setIncludeFontPadding(false);
@@ -160,10 +164,10 @@ public final class OverlayHudView extends LinearLayout {
         return v;
     }
 
-    private TextView makeValue(Metric metric) {
+    private TextView makeValue(Metric metric, float scale) {
         TextView v = new TextView(getContext());
         v.setText("--");
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * scale);
         v.setTextColor(metric.primary ? primary : onSurface);
         v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         v.setIncludeFontPadding(false);
@@ -173,13 +177,14 @@ public final class OverlayHudView extends LinearLayout {
     }
 
     public void apply(MetricsSnapshot snapshot) {
+        if (snapshot == null) return;
         for (Metric metric : new ArrayList<>(valueViews.keySet())) {
             TextView v = valueViews.get(metric);
             if (v != null) v.setText(snapshot.get(metric));
         }
     }
 
-    private int dp(int value) {
+    private int dp(float value) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
     }

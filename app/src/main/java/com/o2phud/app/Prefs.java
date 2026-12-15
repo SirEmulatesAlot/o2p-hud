@@ -20,6 +20,10 @@ public final class Prefs {
     private static final String KEY_START_BOOT = "start_boot";
     private static final String KEY_X = "x";
     private static final String KEY_Y = "y";
+    private static final String KEY_SCALE = "hud_scale";
+
+    public static final float MIN_SCALE = 0.60f;
+    public static final float MAX_SCALE = 1.00f;
 
     private Prefs() {}
 
@@ -163,5 +167,17 @@ public final class Prefs {
 
     public static void setPosition(Context context, int x, int y) {
         sp(context).edit().putInt(KEY_X, x).putInt(KEY_Y, y).apply();
+    }
+
+    public static float clampScale(float scale) {
+        return Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+    }
+
+    public static float getScale(Context context) {
+        return clampScale(sp(context).getFloat(KEY_SCALE, 1.0f));
+    }
+
+    public static void setScale(Context context, float scale) {
+        sp(context).edit().putFloat(KEY_SCALE, clampScale(scale)).apply();
     }
 }

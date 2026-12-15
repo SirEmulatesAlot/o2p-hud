@@ -89,7 +89,8 @@ public final class DiagnosticsReporter {
             b.append("Prefs: rows=").append(Prefs.getRows(context))
                     .append(" cols=").append(Prefs.getCols(context))
                     .append(" layout=").append(Prefs.getLayout(context))
-                    .append(" opacity=").append(Prefs.getOpacity(context)).append("\n");
+                    .append(" opacity=").append(Prefs.getOpacity(context))
+                    .append(" scale=").append(Prefs.getScale(context)).append("\n");
             b.append("Selected: ");
             for (Metric m : Prefs.selectedInOrder(context)) b.append(m.id).append(' ');
             b.append("\nOrder: ");

@@ -11,12 +11,14 @@ import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
@@ -53,6 +55,10 @@ public class OverlayService extends Service {
     private MetricsSnapshot lastSnapshot;
     private int notificationTick;
     private boolean overlayVisible;
+    private float hudScale = 1.0f;
+    private float scaleTarget = 1.0f;
+    private long lastScaleUiAt;
+    private boolean longPressBlocked;
 
     public static void start(Context context) {
         Intent intent = new Intent(context, OverlayService.class).setAction(ACTION_START);
@@ -103,6 +109,7 @@ public class OverlayService extends Service {
             }
         });
         engine.start();
+        hudScale = Prefs.getScale(this);
 
         if (!Settings.canDrawOverlays(this)) {
             Prefs.setRunning(this, false);
@@ -192,6 +199,7 @@ public class OverlayService extends Service {
 
     private void refreshConfig() {
         if (overlayView == null) return;
+        hudScale = Prefs.getScale(this);
         configureOverlay();
     }
 
@@ -204,13 +212,17 @@ public class OverlayService extends Service {
         int cols = Prefs.getCols(this);
         String layout = Prefs.getLayout(this);
         float opacity = Prefs.getOpacity(this);
-        overlayView.configure(selected, rows, cols, layout, opacity);
+        overlayView.configure(selected, rows, cols, layout, opacity, hudScale);
+        if (lastSnapshot != null) overlayView.apply(lastSnapshot);
 
         if (params != null) {
             int usedCols = OverlayHudView.usedColumns(cols, selected.size(), layout);
-            float fraction = "list".equals(layout) ? 0.34f : Math.min(0.92f, 0.10f + usedCols * 0.13f);
+            float base = "list".equals(layout) ? 0.34f : 0.10f + usedCols * 0.13f;
+            float fraction = Math.min(0.92f, base * hudScale);
             DisplayMetrics dm = getResources().getDisplayMetrics();
-            params.width = Math.max(dp(120), Math.round(dm.widthPixels * fraction));
+            params.width = Math.max(dp(90), Math.round(dm.widthPixels * fraction));
+            // If the overlay was parked against the right edge, keep it inside after shrinking/growing.
+            params.x = Math.max(0, Math.min(params.x, dm.widthPixels - params.width));
             if (windowManager != null) {
                 try {
                     windowManager.updateViewLayout(overlayView, params);
@@ -221,8 +233,13 @@ public class OverlayService extends Service {
         }
     }
 
+    private void applyScaleLive() {
+        configureOverlay();
+    }
+
     private void attachDrag() {
         if (overlayView == null) return;
+
         final GestureDetector detector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public boolean onDown(MotionEvent e) {
@@ -231,6 +248,7 @@ public class OverlayService extends Service {
 
             @Override
             public void onLongPress(MotionEvent e) {
+                if (longPressBlocked) return;
                 Intent intent = new Intent(OverlayService.this, MainActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 try {
@@ -240,29 +258,93 @@ public class OverlayService extends Service {
                 }
             }
         });
+
+        final ScaleGestureDetector scaleDetector = new ScaleGestureDetector(this,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScaleBegin(ScaleGestureDetector d) {
+                        longPressBlocked = true;
+                        scaleTarget = hudScale;
+                        lastScaleUiAt = 0L;
+                        return true;
+                    }
+
+                    @Override
+                    public boolean onScale(ScaleGestureDetector d) {
+                        scaleTarget = Prefs.clampScale(scaleTarget * d.getScaleFactor());
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastScaleUiAt >= 40L) {
+                            lastScaleUiAt = now;
+                            if (Math.abs(scaleTarget - hudScale) > 0.001f) {
+                                hudScale = scaleTarget;
+                                applyScaleLive();
+                            }
+                        }
+                        return true;
+                    }
+
+                    @Override
+                    public void onScaleEnd(ScaleGestureDetector d) {
+                        if (Math.abs(scaleTarget - hudScale) > 0.001f) {
+                            hudScale = scaleTarget;
+                            applyScaleLive();
+                        }
+                        Prefs.setScale(OverlayService.this, hudScale);
+                        scaleTarget = hudScale;
+                        lastScaleUiAt = 0L;
+                        longPressBlocked = true;
+                    }
+                });
+
         overlayView.setOnTouchListener(new View.OnTouchListener() {
             float downX;
             float downY;
             int startX;
             int startY;
             boolean dragging;
+            boolean multiTouch;
 
             @Override
             public boolean onTouch(View v, MotionEvent event) {
-                detector.onTouchEvent(event);
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downX = event.getRawX();
-                        downY = event.getRawY();
-                        startX = params.x;
-                        startY = params.y;
+                scaleDetector.onTouchEvent(event);
+                final int action = event.getActionMasked();
+
+                if (action == MotionEvent.ACTION_DOWN) {
+                    longPressBlocked = false;
+                    multiTouch = false;
+                    dragging = false;
+                    downX = event.getRawX();
+                    downY = event.getRawY();
+                    startX = params.x;
+                    startY = params.y;
+                } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                    multiTouch = true;
+                    dragging = false;
+                    longPressBlocked = true;
+                } else if (action == MotionEvent.ACTION_MOVE) {
+                    if (event.getPointerCount() > 1 || scaleDetector.isInProgress() || multiTouch) {
+                        multiTouch = true;
                         dragging = false;
+                        longPressBlocked = true;
+                    }
+                }
+
+                if (!multiTouch && !scaleDetector.isInProgress()) {
+                    detector.onTouchEvent(event);
+                }
+
+                switch (action) {
+                    case MotionEvent.ACTION_DOWN:
                         return true;
                     case MotionEvent.ACTION_MOVE:
+                        if (multiTouch || event.getPointerCount() > 1 || scaleDetector.isInProgress()) {
+                            return true;
+                        }
                         float dx = event.getRawX() - downX;
                         float dy = event.getRawY() - downY;
                         if (!dragging && (Math.abs(dx) > dp(4) || Math.abs(dy) > dp(4))) {
                             dragging = true;
+                            longPressBlocked = true;
                         }
                         if (dragging) {
                             DisplayMetrics dm = getResources().getDisplayMetrics();
@@ -275,12 +357,15 @@ public class OverlayService extends Service {
                             }
                         }
                         return true;
+                    case MotionEvent.ACTION_POINTER_UP:
+                        return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        if (dragging) {
+                        if (dragging && !multiTouch) {
                             Prefs.setPosition(OverlayService.this, params.x, params.y);
                         }
                         dragging = false;
+                        multiTouch = false;
                         return true;
                 }
                 return false;
