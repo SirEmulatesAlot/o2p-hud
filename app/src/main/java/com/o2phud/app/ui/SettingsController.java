@@ -60,6 +60,7 @@ public final class SettingsController {
 
     private final MaterialSwitch overlaySwitch;
     private final MaterialSwitch startOnBootSwitch;
+    private final MaterialSwitch burnInSwitch;
     private final TextView serviceStatus;
 
     private final TextView rowsValue;
@@ -121,6 +122,7 @@ public final class SettingsController {
 
         overlaySwitch = root.findViewById(R.id.overlaySwitch);
         startOnBootSwitch = root.findViewById(R.id.startOnBootSwitch);
+        burnInSwitch = root.findViewById(R.id.burnInSwitch);
         serviceStatus = root.findViewById(R.id.serviceStatus);
 
         rowsValue = root.findViewById(R.id.rowsValue);
@@ -353,6 +355,7 @@ public final class SettingsController {
             Prefs.setPanelTextOpacity(context, Prefs.DEFAULT_TEXT_OPACITY);
             Prefs.setAdvancedMode(context, false);
             Prefs.setScale(context, 1.0f);
+            Prefs.setBurnInProtection(context, true);
             bindFromPrefs();
             refreshOverlay();
             refreshPanelAppearance();
@@ -381,6 +384,11 @@ public final class SettingsController {
         startOnBootSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (binding) return;
             Prefs.setStartOnBoot(context, checked);
+        });
+        burnInSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) return;
+            Prefs.setBurnInProtection(context, checked);
+            OverlayService.refreshBurnInIfRunning(context);
         });
     }
 
@@ -418,6 +426,7 @@ public final class SettingsController {
         colsValue.setText(String.valueOf(Prefs.getCols(context)));
         overlaySwitch.setChecked(Prefs.isRunning(context));
         startOnBootSwitch.setChecked(Prefs.startOnBoot(context));
+        burnInSwitch.setChecked(Prefs.isBurnInProtection(context));
         layoutToggle.check(Prefs.getLayout(context).equals("list") ? R.id.btnList : R.id.btnGrid);
 
         boolean advanced = Prefs.isAdvancedMode(context);

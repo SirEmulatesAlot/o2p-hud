@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -49,6 +50,14 @@ public class OverlayService extends Service {
 
     private static final String CHANNEL_ID = "overlay";
     private static final int NOTIF_ID = 42;
+    private static final long BURN_IN_INTERVAL_MS = 30_000L;
+    // 5x5 grid in 2dp steps from -4dp to +4dp, starting at the centre and spiralling out.
+    private static final int[][] BURN_IN_SPIRAL = {
+            {2, 2}, {3, 2}, {3, 3}, {2, 3}, {1, 3}, {1, 2}, {1, 1}, {2, 1}, {3, 1},
+            {4, 1}, {4, 2}, {4, 3}, {4, 4}, {3, 4}, {2, 4}, {1, 4}, {0, 4},
+            {0, 3}, {0, 2}, {0, 1}, {0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0}
+    };
+    private static final int BURN_IN_CYCLE = (BURN_IN_SPIRAL.length - 1) * 2;
     private static WeakReference<OverlayService> instance;
 
     private WindowManager windowManager;
@@ -65,6 +74,13 @@ public class OverlayService extends Service {
     private float scaleTarget = 1.0f;
     private long lastScaleUiAt;
     private boolean longPressBlocked;
+    private int anchorX;
+    private int anchorY;
+    private int burnInOffsetX;
+    private int burnInOffsetY;
+    private int burnInStep;
+    private boolean touchingHud;
+    private final Runnable burnInRunnable = this::onBurnInTick;
 
     public static void start(Context context) {
         Intent intent = new Intent(context, OverlayService.class).setAction(ACTION_START);
@@ -92,6 +108,19 @@ public class OverlayService extends Service {
     public static void refreshPanelAppearanceIfRunning(Context context) {
         OverlayService s = instance == null ? null : instance.get();
         if (s != null) s.applyPanelAppearanceNow();
+    }
+
+    public static void refreshBurnInIfRunning(Context context) {
+        OverlayService s = instance == null ? null : instance.get();
+        if (s != null) s.onBurnInSettingChanged();
+    }
+
+    public static String burnInState() {
+        OverlayService s = instance == null ? null : instance.get();
+        if (s == null) return "service not running";
+        return (Prefs.isBurnInProtection(s) ? "on" : "off")
+                + " · offset=" + s.burnInOffsetX + "," + s.burnInOffsetY
+                + " · step=" + s.burnInStep;
     }
 
     private void scheduleConfigRefresh() {
@@ -135,6 +164,7 @@ public class OverlayService extends Service {
             @Override
             public void onPanelDismissed() {
                 // The HUD takes touches again as soon as the panel window is removed.
+                resumeBurnInIfAllowed();
             }
         });
         engine = new MetricsEngine(this, snapshot -> {
@@ -188,6 +218,11 @@ public class OverlayService extends Service {
         if (overlayView == null) {
             overlayView = new OverlayHudView(this);
             params = baseParams();
+            anchorX = params.x;
+            anchorY = params.y;
+            burnInOffsetX = 0;
+            burnInOffsetY = 0;
+            burnInStep = 0;
             configureOverlay();
             attachDrag();
             try {
@@ -202,17 +237,20 @@ public class OverlayService extends Service {
         overlayVisible = true;
         overlayView.setVisibility(View.VISIBLE);
         if (engine != null) engine.setPaused(false);
+        resumeBurnInIfAllowed();
     }
 
     private void setOverlayVisible(boolean visible) {
         if (!visible && settingsPanel != null) settingsPanel.dismiss();
         if (overlayVisible == visible) {
             if (engine != null) engine.setPaused(!visible);
+            if (visible) resumeBurnInIfAllowed(); else pauseBurnIn();
             return;
         }
         overlayVisible = visible;
         if (overlayView != null) overlayView.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (engine != null) engine.setPaused(!visible);
+        if (visible) resumeBurnInIfAllowed(); else pauseBurnIn();
     }
 
     private WindowManager.LayoutParams baseParams() {
@@ -262,17 +300,85 @@ public class OverlayService extends Service {
             float fraction = Math.min(0.92f, base * hudScale);
             DisplayMetrics dm = getResources().getDisplayMetrics();
             params.width = Math.max(dp(90), Math.round(dm.widthPixels * fraction));
-            // If the overlay was parked against the right edge, keep it inside after shrinking/growing.
-            params.x = Math.max(0, Math.min(params.x, dm.widthPixels - params.width));
-            if (windowManager != null) {
-                try {
-                    windowManager.updateViewLayout(overlayView, params);
-                } catch (Throwable ignored) {
-                    // view may be detached
-                }
-            }
+            // Keep the anchor inside the screen after resizing, then apply the current burn-in offset.
+            applyHudPosition();
             refreshPanelPlacement();
         }
+    }
+
+    /** Applies anchor + burn-in offset (clamped on-screen) to the live overlay window. */
+    private void applyHudPosition() {
+        if (overlayView == null || params == null) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int maxX = Math.max(0, dm.widthPixels - params.width);
+        int maxY = Math.max(0, dm.heightPixels - dp(60));
+        anchorX = Math.max(0, Math.min(anchorX, maxX));
+        anchorY = Math.max(0, Math.min(anchorY, maxY));
+        params.x = Math.max(0, Math.min(anchorX + burnInOffsetX, maxX));
+        params.y = Math.max(0, Math.min(anchorY + burnInOffsetY, maxY));
+        if (windowManager != null) {
+            try {
+                windowManager.updateViewLayout(overlayView, params);
+            } catch (Throwable ignored) {
+                // view may be detached
+            }
+        }
+    }
+
+    private boolean burnInAllowedNow() {
+        if (overlayView == null || params == null || !overlayVisible) return false;
+        if (touchingHud || (settingsPanel != null && settingsPanel.isShowing())) return false;
+        if (!Prefs.isBurnInProtection(this)) return false;
+        PowerManager pm = getSystemService(PowerManager.class);
+        return pm == null || pm.isInteractive();
+    }
+
+    private void pauseBurnIn() {
+        mainHandler.removeCallbacks(burnInRunnable);
+    }
+
+    private void resumeBurnInIfAllowed() {
+        mainHandler.removeCallbacks(burnInRunnable);
+        if (burnInAllowedNow()) {
+            mainHandler.postDelayed(burnInRunnable, BURN_IN_INTERVAL_MS);
+        }
+    }
+
+    private void onBurnInSettingChanged() {
+        if (!Prefs.isBurnInProtection(this)) {
+            pauseBurnIn();
+            if (burnInOffsetX != 0 || burnInOffsetY != 0 || burnInStep != 0) {
+                burnInOffsetX = 0;
+                burnInOffsetY = 0;
+                burnInStep = 0;
+                applyHudPosition();
+                refreshPanelPlacement();
+            }
+        } else {
+            resumeBurnInIfAllowed();
+        }
+    }
+
+    private void onBurnInTick() {
+        if (!burnInAllowedNow()) {
+            PowerManager pm = getSystemService(PowerManager.class);
+            boolean screenWasOff = pm != null && !pm.isInteractive();
+            if (screenWasOff && overlayVisible && !touchingHud
+                    && settingsPanel != null && !settingsPanel.isShowing()
+                    && Prefs.isBurnInProtection(this)) {
+                // No wakelock: the delay simply resumes after the panel wakes.
+                mainHandler.postDelayed(burnInRunnable, BURN_IN_INTERVAL_MS);
+            }
+            return;
+        }
+        burnInStep = (burnInStep + 1) % BURN_IN_CYCLE;
+        int[] grid = BURN_IN_SPIRAL[burnInStep < BURN_IN_SPIRAL.length
+                ? burnInStep : BURN_IN_CYCLE - burnInStep];
+        burnInOffsetX = dp((grid[0] - 2) * 2);
+        burnInOffsetY = dp((grid[1] - 2) * 2);
+        applyHudPosition();
+        refreshPanelPlacement();
+        mainHandler.postDelayed(burnInRunnable, BURN_IN_INTERVAL_MS);
     }
 
     private void applyScaleLive() {
@@ -293,7 +399,9 @@ public class OverlayService extends Service {
         if (settingsPanel == null || overlayView == null || settingsPanel.isShowing()) return;
         Rect bounds = hudBounds();
         if (bounds == null) return;
+        pauseBurnIn();
         settingsPanel.show(bounds);
+        if (!settingsPanel.isShowing()) resumeBurnInIfAllowed();
     }
 
     private Rect hudBounds() {
@@ -389,6 +497,8 @@ public class OverlayService extends Service {
                     longPressBlocked = false;
                     multiTouch = false;
                     dragging = false;
+                    touchingHud = true;
+                    pauseBurnIn();
                     downX = event.getRawX();
                     downY = event.getRawY();
                     startX = params.x;
@@ -437,11 +547,19 @@ public class OverlayService extends Service {
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
-                        if (dragging && !multiTouch) {
-                            Prefs.setPosition(OverlayService.this, params.x, params.y);
+                        if (dragging || multiTouch || scaleDetector.isInProgress()) {
+                            // Rebase the anchor on the drop/resize position with no visual jump.
+                            anchorX = params.x;
+                            anchorY = params.y;
+                            burnInOffsetX = 0;
+                            burnInOffsetY = 0;
+                            burnInStep = 0;
+                            Prefs.setPosition(OverlayService.this, anchorX, anchorY);
                         }
                         dragging = false;
                         multiTouch = false;
+                        touchingHud = false;
+                        resumeBurnInIfAllowed();
                         return true;
                 }
                 return false;
@@ -506,6 +624,7 @@ public class OverlayService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(configRefreshRunnable);
+        pauseBurnIn();
         if (settingsPanel != null) settingsPanel.dismiss();
         if (engine != null) engine.stop();
         if (overlayView != null && windowManager != null) {

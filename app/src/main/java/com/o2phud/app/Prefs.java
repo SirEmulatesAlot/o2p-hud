@@ -22,6 +22,7 @@ public final class Prefs {
     private static final String KEY_APPEARANCE_MODE = "appearance_mode";
     private static final String KEY_RUNNING = "running";
     private static final String KEY_START_BOOT = "start_boot";
+    private static final String KEY_BURN_IN = "burn_in_protection";
     private static final String KEY_X = "x";
     private static final String KEY_Y = "y";
     private static final String KEY_SCALE = "hud_scale";
@@ -206,6 +207,14 @@ public final class Prefs {
 
     public static void setStartOnBoot(Context context, boolean value) {
         sp(context).edit().putBoolean(KEY_START_BOOT, value).apply();
+    }
+
+    public static boolean isBurnInProtection(Context context) {
+        return sp(context).getBoolean(KEY_BURN_IN, true);
+    }
+
+    public static void setBurnInProtection(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_BURN_IN, value).apply();
     }
 
     public static int getX(Context context) {

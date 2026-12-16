@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">O2P HUD</string>
     <string name="tile_label">Perf overlay</string>
-    <string name="app_subtitle">Performance overlay</string>
+    <string name="app_subtitle">OLED Friendly HUD</string>
 
     <string name="nav_overlay">Overlay</string>
     <string name="nav_stats">Stats</string>

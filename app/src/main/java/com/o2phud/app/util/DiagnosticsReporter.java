@@ -9,6 +9,7 @@ import com.o2phud.app.Metric;
 import com.o2phud.app.Prefs;
 import com.o2phud.app.overlay.collectors.BatteryCollector;
 import com.o2phud.app.overlay.collectors.CpuCollector;
+import com.o2phud.app.overlay.OverlayService;
 import com.o2phud.app.overlay.collectors.FpsCollector;
 import com.o2phud.app.overlay.collectors.GpuCollector;
 import com.o2phud.app.shell.PServerClient;
@@ -36,7 +37,9 @@ public final class DiagnosticsReporter {
             b.append("Overlay permission: ").append(overlay ? "granted" : "missing").append("\n");
             b.append("Usage access: ").append(usage ? "granted" : "missing").append("\n");
             b.append("Notifications: ").append(notif ? "enabled" : "disabled").append("\n");
-            b.append("Running: ").append(Prefs.isRunning(context)).append("\n\n");
+            b.append("Running: ").append(Prefs.isRunning(context)).append("\n");
+            b.append("Burn-in protection: ").append(Prefs.isBurnInProtection(context) ? "on" : "off")
+                    .append(" · ").append(OverlayService.burnInState()).append("\n\n");
 
             PServerClient shell = new PServerClient();
             b.append("PServerBinder: ").append(shell.isAvailable() ? "available" : "not found").append("\n");

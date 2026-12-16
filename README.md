@@ -4,9 +4,10 @@
 
 # O2P HUD
 
-A no-root performance overlay for the **AYN Odin 2 Portal**. It runs like an Android service with a Quick Settings tile, a foreground notification, and a draggable HUD over games.
+An **OLED Friendly HUD** for the **AYN Odin 2 Portal**. No root needed: it runs like an Android service with a Quick Settings tile, a foreground notification, and a draggable performance HUD over games — with a full-screen OLED-black settings UI and slow pixel-shift built to help prevent OLED burn-in.
 
 - **Stats:** presented FPS, frame time, 1% low, CPU load/clock, GPU load/clock, whole-device power draw, battery %, and estimated time left.
+- **Burn-in protection:** OLED Friendly HUD slowly shifts the HUD within ±4 dp on a 5×5 grid (2 dp per step, every 30 seconds) so static labels and borders don’t sit on the same OLED pixels. Pauses while dragging, pinching, or when the floating settings panel is open. On by default in **Overlay → Burn-in protection**.
 - **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns), list layout, per-stat toggles, and drag-to-reorder.
 - **Resize:** pinch the live HUD with two fingers, or use the HUD size slider.
 - **Appearance:** separate **Container opacity** and **Text opacity** controls for the HUD and for the floating settings panel. **Basic** mode links each pair into one slider; **Advanced** splits them for tuning, with live preview while dragging.
@@ -71,6 +72,7 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 - Android owns the Quick Settings shade; the app can supply a standard tile but cannot inject a custom panel into System UI without root.
 - Some system screens intentionally hide non-system overlays (for example, system Settings). Returning to the game re-resolves the FPS layer.
 - **Basic** opacity mode drives container and text together; switch to **Advanced** to split them. Panel appearance sliders affect only the floating panel, not the full-screen app.
+- **Burn-in protection** reduces OLED burn-in risk by moving the HUD over time, but no software setting can guarantee zero burn-in. Static content outside the HUD (game UI, system bars) is not affected by this app.
 - Target device is the AYN Odin 2 Portal. Other AYN Odin devices may work if they expose the same PServerBinder and sysfs layout.
 
 ## Diagnostics

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.1.5 — OLED Friendly HUD: burn-in protection
+
+- Slow HUD pixel-shift for OLED burn-in protection: ±4 dp bounded drift on a 5×5 grid, 2 dp per step every 30 seconds
+- Burn-in protection toggle in Overlay settings (on by default); disabling immediately returns the HUD to its anchor
+- Shifting pauses while dragging, pinching, when the HUD is hidden/screen is off, or while the floating settings panel is open
+- Drag-drop and pinch resize rebase the anchor at the current visual position with no jump; offsets are clamped on-screen
+- Diagnostics reports burn-in setting, offset, and step
+- Toolbar subtitle and README/GitHub description updated to “OLED Friendly HUD”
+
 ## v0.1.4 — Floating settings, split opacity, OLED UI
 
 - Long-press the HUD to open settings as a floating overlay panel while the game keeps running
