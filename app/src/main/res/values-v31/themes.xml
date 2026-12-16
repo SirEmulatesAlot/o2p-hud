@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.O2PHud" parent="Theme.O2PHud.Base">
+        <item name="android:windowSplashScreenBackground">@color/oled_black</item>
+    </style>
+</resources>

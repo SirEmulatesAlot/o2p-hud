@@ -1,69 +1,77 @@
+<p align="center">
+  <img src="assets/icon-circle.png" alt="O2P HUD icon" width="128" />
+</p>
+
 # O2P HUD
 
-A native-looking performance overlay for the **AYN Odin 2 Portal**. No root and no Shizuku. The app uses the stock AYN `PServerBinder` helper for SurfaceFlinger FPS data and runs as a normal Android foreground service with a Quick Settings tile.
+A no-root performance overlay for the **AYN Odin 2 Portal**. It runs like an Android service with a Quick Settings tile, a foreground notification, and a draggable HUD over games.
 
-![Overlay and Quick Settings](docs/screenshots/overlay-grid.png)
+- **Stats:** presented FPS, frame time, 1% low, CPU load/clock, GPU load/clock, whole-device power draw, battery %, and estimated time left.
+- **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns), list layout, per-stat toggles, and drag-to-reorder.
+- **Resize:** pinch the live HUD with two fingers, or use the HUD size slider.
+- **Appearance:** separate **Container opacity** and **Text opacity** controls for the HUD and for the floating settings panel. **Basic** mode links each pair into one slider; **Advanced** splits them for tuning, with live preview while dragging.
+- **Floating settings:** long-press the HUD to open a floating settings panel while your game keeps running behind it. The HUD stays visible and updates in real time. Launcher icon always opens the full-screen settings UI.
+- **OLED full-screen UI:** the full settings app uses a true-black theme so empty pixels are off on OLED.
+- **Tiling:** Quick Settings tile (`Perf overlay`) toggles the service; long-press the tile opens settings.
+- **Diagnostics:** in-app report for PServerBinder, SurfaceFlinger layers, GPU/battery nodes, and saved preferences.
 
-## What it does
+No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 
-- **Presented FPS**, frame time, and 1% low from SurfaceFlinger
-- **CPU load and clock**
-- **GPU load and clock** for the Adreno 740 through kgsl sysfs
-- **Battery %, whole-device watts, and estimated time left**
-- Top-left overlay with individually selectable stats
-- Custom stat order with drag handles
-- **Pinch the live HUD to shrink it** (60%–100%), plus a **HUD size** slider in Settings
-- Explicit **rows × columns** grid, plus a list layout
-- Native **Material 3** settings surface at 16:9 landscape
-- **Quick Settings tile**: tap to toggle the service, long-press for settings
-- Ongoing notification with Settings and Stop actions
-- Diagnostics page for checking PServer, FPS layers, GPU/battery nodes, and permissions
-- Optional start on boot (off by default)
+![HUD and floating settings panel](docs/screenshots/overlay-panel.png)
 
 ## Screenshots
 
-| Settings · stats | Settings · overlay |
+| Full-screen Stats | Appearance controls |
 | --- | --- |
-| ![Stats settings](docs/screenshots/settings-stats.png) | ![Overlay settings](docs/screenshots/settings-overlay.png) |
+| ![Stats settings](docs/screenshots/settings-stats.png) | ![Appearance controls](docs/screenshots/settings-appearance.png) |
 
-| Quick Settings on | Quick Settings off |
+| Full-screen Overlay | Floating settings panel over live HUD |
 | --- | --- |
-| ![Quick Settings on](docs/screenshots/quick-settings-on.png) | ![Quick Settings off](docs/screenshots/quick-settings-off.png) |
+| ![Overlay settings](docs/screenshots/settings-overlay.png) | ![Floating panel](docs/screenshots/overlay-panel.png) |
 
 | Grid overlay | One-row strip |
 | --- | --- |
 | ![Grid overlay](docs/screenshots/overlay-grid.png) | ![Strip overlay](docs/screenshots/overlay-strip.png) |
 
-| List overlay | Diagnostics |
+| List overlay | Small HUD (60%) |
 | --- | --- |
-| ![List overlay](docs/screenshots/overlay-list.png) | ![Diagnostics](docs/screenshots/diagnostics.png) |
+| ![List overlay](docs/screenshots/overlay-list.png) | ![Small HUD](docs/screenshots/overlay-60.png) |
 
-> Screenshots were captured on an Android emulator. FPS, CPU, and GPU show `--` there because the emulator has no PServerBinder, cpuidle, or kgsl nodes. Those paths need validation on the O2P.
+| Quick Settings on | Quick Settings off |
+| --- | --- |
+| ![Quick Settings on](docs/screenshots/quick-settings-on.png) | ![Quick Settings off](docs/screenshots/quick-settings-off.png) |
 
-At 60% HUD size the same 2×3 layout becomes a thin top bar: [overlay-60.png](docs/screenshots/overlay-60.png).
+> Screenshots were captured on an Android emulator. FPS, CPU, and GPU show `--` there because the emulator has no PServerBinder, cpuidle, or kgsl nodes.
 
-## Install
+## Install (no root, no ADB, no PC)
 
-1. Download `O2P-HUD-v0.1.3.apk` from `releases/v0.1.3/`.
-2. Sideload it on the O2P.
-3. Open **O2P HUD** and grant:
+1. Download the latest APK from the [GitHub Releases](../../releases/latest) page and install it (allow "Install unknown apps" if prompted).
+2. Open **O2P HUD** and grant:
    - **Display over other apps**
    - **Usage access** (needed to find the foreground game layer for FPS)
    - **Notifications**
-4. Add the tile: swipe down twice, tap the edit button, then drag **Perf overlay** into the active tiles.
-5. Tap the tile to start. Long-press it to open settings.
+3. Add the tile: swipe down twice, tap the edit button, then drag **Perf overlay** into the active tiles.
+4. Tap the tile to start. Long-press the tile (or tap the notification) to open full settings.
+5. With the HUD on screen: drag to move, pinch with two fingers to resize, long-press to open the floating settings panel.
 
-No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
+## Permissions
+
+- **Display over other apps:** draws the HUD and the floating settings panel.
+- **Usage access:** identifies the foreground app for FPS. Without it, CPU/GPU/power/battery still work, but FPS shows `--`.
+- **Notifications:** persistent foreground-service notification (Android 13+).
+- **Boot/foreground service:** declared at install; optional "Start overlay on boot" is off by default.
+- No accessibility service and no root access are used.
 
 ## Notes and limitations
 
 - **FPS is presented FPS**, not the game engine's internal render rate. It is capped by the display refresh rate and may include system-level frame pacing.
-- FPS and foreground-app detection require **Usage access** and the stock **PServerBinder** helper. Without PServer, the app still shows CPU, GPU, power, battery, and time remaining, but FPS will show `--`.
-- GPU load depends on the firmware exposing kgsl nodes. The Diagnostics screen reports exactly what is readable.
-- Power is **whole-device draw**, not per-game power. Time remaining is an estimate and hides while charging.
-- Android owns the shade; this app can supply a standard Quick Settings tile but cannot inject a custom panel into System UI without root.
-- Some system screens intentionally hide non-system overlays (for example, system Settings).
-- This is v0.1.3. FPS/GPU paths are built from the known O2P/PServer approach but still need a real-device test.
+- FPS requires the stock **PServerBinder** helper on AYN firmware. Without it, CPU, GPU, power, battery, and time remaining still work, but FPS stays `--`.
+- GPU load depends on firmware exposing the kgsl nodes. **Diagnostics** reports exactly what is readable.
+- Power is **whole-device draw**, not per-game power. Time left is an estimate and shows `Charging` while externally powered.
+- Android owns the Quick Settings shade; the app can supply a standard tile but cannot inject a custom panel into System UI without root.
+- Some system screens intentionally hide non-system overlays (for example, system Settings). Returning to the game re-resolves the FPS layer.
+- **Basic** opacity mode drives container and text together; switch to **Advanced** to split them. Panel appearance sliders affect only the floating panel, not the full-screen app.
+- Target device is the AYN Odin 2 Portal. Other AYN Odin devices may work if they expose the same PServerBinder and sysfs layout.
 
 ## Diagnostics
 
@@ -75,7 +83,7 @@ Open **Diagnostics → Refresh** and share the report when reporting a problem. 
 - Foreground package and SurfaceFlinger layer candidates
 - Latency row count and page-flip output
 - CPU/GPU/battery raw readings
-- Saved stat order and grid settings
+- Saved stat order, grid, appearance mode, opacity, and scale settings
 
 ## Build
 
@@ -119,13 +127,16 @@ app/src/main/java/com/o2phud/app/
 ├── overlay/
 │   ├── OverlayService.java
 │   ├── OverlayHudView.java
+│   ├── SettingsPanelWindow.java
 │   ├── MetricsEngine.java
 │   └── collectors/
 ├── shell/
 │   ├── PServerClient.java
 │   └── RootLines.java
 ├── tile/PerfTileService.java
-├── ui/StatsAdapter.java
+├── ui/
+│   ├── SettingsController.java
+│   └── StatsAdapter.java
 └── util/
 ```
 
@@ -133,13 +144,19 @@ app/src/main/java/com/o2phud/app/
 
 The no-root PServerBinder approach is used by AYN utilities and the handheld community. This project is informed by the public work of:
 
-- **Charge Surfer** (this workspace) for the PServerBinder shell bridge
+- **Charge Surfer** for the PServerBinder shell bridge
 - **OdinHub** by dfdx047 (MIT) for the multi-line PServer and HUD approach
 - **P.U.L.S.E.** by keiretrogaming for the broader no-root handheld tooling ecosystem
 - **ClusterTune** for the PServer technique
 
-The implementation here is independent; no GPL PULSE code was copied.
+The implementation here is independent; no code from P.U.L.S.E. was copied.
+
+## Releases
+
+Download the latest APK from the [GitHub Releases](../../releases/latest) page. Release APKs are hosted as GitHub release assets; the signing keystore is kept private and not committed to this repo.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[GNU General Public License v3.0](LICENSE) (GPL-3.0).
+
+You are free to use, modify, and share this app. If you distribute a modified version, it must remain open source under GPL-3.0 and include its source code. You may not turn it into a proprietary or closed-source resale product.

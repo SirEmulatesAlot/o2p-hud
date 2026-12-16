@@ -16,6 +16,10 @@ public final class Prefs {
     private static final String KEY_COLS = "cols";
     private static final String KEY_LAYOUT = "layout";
     private static final String KEY_OPACITY = "opacity";
+    private static final String KEY_TEXT_OPACITY = "text_opacity";
+    private static final String KEY_PANEL_OPACITY = "panel_opacity";
+    private static final String KEY_PANEL_TEXT_OPACITY = "panel_text_opacity";
+    private static final String KEY_APPEARANCE_MODE = "appearance_mode";
     private static final String KEY_RUNNING = "running";
     private static final String KEY_START_BOOT = "start_boot";
     private static final String KEY_X = "x";
@@ -24,6 +28,13 @@ public final class Prefs {
 
     public static final float MIN_SCALE = 0.60f;
     public static final float MAX_SCALE = 1.00f;
+    public static final float MIN_CONTAINER_OPACITY = 0.00f;
+    public static final float MIN_TEXT_OPACITY = 0.10f;
+    public static final float MAX_OPACITY = 1.00f;
+    public static final float DEFAULT_CONTAINER_OPACITY = 0.94f;
+    public static final float DEFAULT_TEXT_OPACITY = 1.00f;
+    public static final String MODE_BASIC = "basic";
+    public static final String MODE_ADVANCED = "advanced";
 
     private Prefs() {}
 
@@ -133,12 +144,52 @@ public final class Prefs {
         sp(context).edit().putString(KEY_LAYOUT, "list".equals(layout) ? "list" : "grid").apply();
     }
 
+    public static float clampContainerOpacity(float value) {
+        return Math.max(MIN_CONTAINER_OPACITY, Math.min(MAX_OPACITY, value));
+    }
+
+    public static float clampTextOpacity(float value) {
+        return Math.max(MIN_TEXT_OPACITY, Math.min(MAX_OPACITY, value));
+    }
+
     public static float getOpacity(Context context) {
-        return Math.max(0.6f, Math.min(1f, sp(context).getFloat(KEY_OPACITY, 0.94f)));
+        return clampContainerOpacity(sp(context).getFloat(KEY_OPACITY, DEFAULT_CONTAINER_OPACITY));
     }
 
     public static void setOpacity(Context context, float value) {
-        sp(context).edit().putFloat(KEY_OPACITY, Math.max(0.6f, Math.min(1f, value))).apply();
+        sp(context).edit().putFloat(KEY_OPACITY, clampContainerOpacity(value)).apply();
+    }
+
+    public static float getTextOpacity(Context context) {
+        return clampTextOpacity(sp(context).getFloat(KEY_TEXT_OPACITY, DEFAULT_TEXT_OPACITY));
+    }
+
+    public static void setTextOpacity(Context context, float value) {
+        sp(context).edit().putFloat(KEY_TEXT_OPACITY, clampTextOpacity(value)).apply();
+    }
+
+    public static float getPanelOpacity(Context context) {
+        return clampContainerOpacity(sp(context).getFloat(KEY_PANEL_OPACITY, DEFAULT_CONTAINER_OPACITY));
+    }
+
+    public static void setPanelOpacity(Context context, float value) {
+        sp(context).edit().putFloat(KEY_PANEL_OPACITY, clampContainerOpacity(value)).apply();
+    }
+
+    public static float getPanelTextOpacity(Context context) {
+        return clampTextOpacity(sp(context).getFloat(KEY_PANEL_TEXT_OPACITY, DEFAULT_TEXT_OPACITY));
+    }
+
+    public static void setPanelTextOpacity(Context context, float value) {
+        sp(context).edit().putFloat(KEY_PANEL_TEXT_OPACITY, clampTextOpacity(value)).apply();
+    }
+
+    public static boolean isAdvancedMode(Context context) {
+        return MODE_ADVANCED.equals(sp(context).getString(KEY_APPEARANCE_MODE, MODE_BASIC));
+    }
+
+    public static void setAdvancedMode(Context context, boolean advanced) {
+        sp(context).edit().putString(KEY_APPEARANCE_MODE, advanced ? MODE_ADVANCED : MODE_BASIC).apply();
     }
 
     public static boolean isRunning(Context context) {

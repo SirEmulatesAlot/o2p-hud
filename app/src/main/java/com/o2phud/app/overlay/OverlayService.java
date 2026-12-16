@@ -9,8 +9,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
@@ -50,6 +53,9 @@ public class OverlayService extends Service {
 
     private WindowManager windowManager;
     private OverlayHudView overlayView;
+    private SettingsPanelWindow settingsPanel;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable configRefreshRunnable = this::refreshConfig;
     private WindowManager.LayoutParams params;
     private MetricsEngine engine;
     private MetricsSnapshot lastSnapshot;
@@ -75,7 +81,22 @@ public class OverlayService extends Service {
 
     public static void refreshIfRunning(Context context) {
         OverlayService s = instance == null ? null : instance.get();
-        if (s != null) s.refreshConfig();
+        if (s != null) s.scheduleConfigRefresh();
+    }
+
+    public static void refreshHudAppearanceIfRunning(Context context) {
+        OverlayService s = instance == null ? null : instance.get();
+        if (s != null) s.applyHudAppearanceNow();
+    }
+
+    public static void refreshPanelAppearanceIfRunning(Context context) {
+        OverlayService s = instance == null ? null : instance.get();
+        if (s != null) s.applyPanelAppearanceNow();
+    }
+
+    private void scheduleConfigRefresh() {
+        mainHandler.removeCallbacks(configRefreshRunnable);
+        mainHandler.post(configRefreshRunnable);
     }
 
     public static void hideIfRunning(Context context) {
@@ -98,6 +119,24 @@ public class OverlayService extends Service {
         PerfTileService.requestUpdate(this);
 
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        settingsPanel = new SettingsPanelWindow(this, windowManager, new SettingsPanelWindow.Listener() {
+            @Override
+            public void onOpenFullSettings(boolean setup) {
+                Intent intent = new Intent(OverlayService.this, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                if (setup) intent.putExtra("setup", true);
+                try {
+                    startActivity(intent);
+                } catch (Throwable ignored) {
+                    Toast.makeText(OverlayService.this, "Cannot open settings", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onPanelDismissed() {
+                // The HUD takes touches again as soon as the panel window is removed.
+            }
+        });
         engine = new MetricsEngine(this, snapshot -> {
             lastSnapshot = snapshot;
             if (overlayView != null) overlayView.apply(snapshot);
@@ -166,6 +205,7 @@ public class OverlayService extends Service {
     }
 
     private void setOverlayVisible(boolean visible) {
+        if (!visible && settingsPanel != null) settingsPanel.dismiss();
         if (overlayVisible == visible) {
             if (engine != null) engine.setPaused(!visible);
             return;
@@ -212,7 +252,8 @@ public class OverlayService extends Service {
         int cols = Prefs.getCols(this);
         String layout = Prefs.getLayout(this);
         float opacity = Prefs.getOpacity(this);
-        overlayView.configure(selected, rows, cols, layout, opacity, hudScale);
+        float textOpacity = Prefs.getTextOpacity(this);
+        overlayView.configure(selected, rows, cols, layout, opacity, textOpacity, hudScale);
         if (lastSnapshot != null) overlayView.apply(lastSnapshot);
 
         if (params != null) {
@@ -230,11 +271,52 @@ public class OverlayService extends Service {
                     // view may be detached
                 }
             }
+            refreshPanelPlacement();
         }
     }
 
     private void applyScaleLive() {
         configureOverlay();
+    }
+
+    private void applyHudAppearanceNow() {
+        if (overlayView == null) return;
+        overlayView.applyAppearance(Prefs.getOpacity(this), Prefs.getTextOpacity(this));
+        refreshPanelPlacement();
+    }
+
+    private void applyPanelAppearanceNow() {
+        if (settingsPanel != null) settingsPanel.applyAppearance();
+    }
+
+    private void showSettingsPanel() {
+        if (settingsPanel == null || overlayView == null || settingsPanel.isShowing()) return;
+        Rect bounds = hudBounds();
+        if (bounds == null) return;
+        settingsPanel.show(bounds);
+    }
+
+    private Rect hudBounds() {
+        if (overlayView == null) return null;
+        int[] loc = new int[2];
+        overlayView.getLocationOnScreen(loc);
+        int w = overlayView.getWidth();
+        int h = overlayView.getHeight();
+        if (w <= 0 || h <= 0) {
+            if (params == null) return null;
+            int fallbackH = dp(80);
+            return new Rect(params.x, params.y, params.x + params.width, params.y + fallbackH);
+        }
+        return new Rect(loc[0], loc[1], loc[0] + w, loc[1] + h);
+    }
+
+    private void refreshPanelPlacement() {
+        if (settingsPanel == null || !settingsPanel.isShowing() || overlayView == null) return;
+        overlayView.post(() -> {
+            if (settingsPanel == null || !settingsPanel.isShowing()) return;
+            Rect bounds = overlayView.isAttachedToWindow() ? hudBounds() : null;
+            if (bounds != null) settingsPanel.updateHudBounds(bounds);
+        });
     }
 
     private void attachDrag() {
@@ -249,13 +331,7 @@ public class OverlayService extends Service {
             @Override
             public void onLongPress(MotionEvent e) {
                 if (longPressBlocked) return;
-                Intent intent = new Intent(OverlayService.this, MainActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                try {
-                    startActivity(intent);
-                } catch (Throwable ignored) {
-                    Toast.makeText(OverlayService.this, "Cannot open settings", Toast.LENGTH_SHORT).show();
-                }
+                showSettingsPanel();
             }
         });
 
@@ -429,6 +505,8 @@ public class OverlayService extends Service {
 
     @Override
     public void onDestroy() {
+        mainHandler.removeCallbacks(configRefreshRunnable);
+        if (settingsPanel != null) settingsPanel.dismiss();
         if (engine != null) engine.stop();
         if (overlayView != null && windowManager != null) {
             try {

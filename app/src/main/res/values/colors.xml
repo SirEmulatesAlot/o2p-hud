@@ -1,8 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0B1220</color>
-    <color name="overlay_surface">#F01A1C22</color>
-    <color name="overlay_outline">#33FFFFFF</color>
+
+    <!-- Full-screen OLED settings theme -->
+    <color name="oled_black">#000000</color>
+    <color name="oled_on_surface">#E8EAED</color>
+    <color name="oled_on_surface_variant">#A8ADB8</color>
+    <color name="oled_outline">#343840</color>
+    <color name="oled_outline_variant">#23262C</color>
+    <color name="oled_primary_container">#1B2A3D</color>
+    <color name="oled_on_primary_container">#D6E3FF</color>
+    <color name="oled_secondary_container">#17283A</color>
+    <color name="oled_on_secondary_container">#D6E3FF</color>
+    <color name="oled_error_container">#3B0A0A</color>
+    <color name="oled_on_error_container">#FFDAD6</color>
+
+    <!-- HUD / floating panel slate palette -->
     <color name="overlay_primary">#A8C7FA</color>
     <color name="overlay_on_surface">#E2E2E9</color>
     <color name="overlay_on_surface_variant">#C4C6D0</color>

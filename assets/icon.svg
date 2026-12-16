@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108" role="img" aria-label="O2P HUD icon">
+  <defs>
+    <clipPath id="circleClip">
+      <circle cx="54" cy="54" r="54"/>
+    </clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16263D"/>
+      <stop offset="1" stop-color="#070C15"/>
+    </linearGradient>
+    <linearGradient id="dial" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C6DCFF"/>
+      <stop offset="1" stop-color="#8FB4EC"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#circleClip)">
+    <!-- Circular app-icon background (transparent outside circle) -->
+    <circle cx="54" cy="54" r="54" fill="url(#bg)"/>
+    <circle cx="54" cy="54" r="50.5" fill="none" stroke="#263A56" stroke-width="1.6"/>
+    <!-- Gauge arc -->
+    <path d="M30,62 A24,24 0 1 1 78,62" fill="none" stroke="url(#dial)" stroke-width="7" stroke-linecap="round"/>
+    <!-- Tick marks -->
+    <path d="M54,34 L54,38" fill="none" stroke="#D6E6FF" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+    <path d="M35.5,43 L38.6,46.1" fill="none" stroke="#D6E6FF" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    <path d="M72.5,43 L69.4,46.1" fill="none" stroke="#D6E6FF" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    <!-- Needle -->
+    <path d="M54,62 L65,48" fill="none" stroke="#A8C7FA" stroke-width="6" stroke-linecap="round"/>
+    <!-- Hub -->
+    <circle cx="54" cy="62" r="6" fill="#A8C7FA"/>
+    <circle cx="54" cy="62" r="2.6" fill="#0B1220"/>
+    <!-- HUD bar accent -->
+    <rect x="40" y="77" width="28" height="3.2" rx="1.6" fill="#A8C7FA" fill-opacity="0.45"/>
+  </g>
+</svg>

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.1.4 — Floating settings, split opacity, OLED UI
+
+- Long-press the HUD to open settings as a floating overlay panel while the game keeps running
+- HUD stays visible and updates live while dragging sliders
+- Separate container and text opacity for the HUD and for the floating settings panel
+- Basic mode links each opacity pair into one slider; Advanced mode splits container and text
+- Panel container/text opacity sliders tune the floating panel's look without affecting the full-screen app
+- All sliders labeled with live percentage readouts
+- Standard full-screen settings uses a true-black OLED theme (pure black surfaces, black bars/splash, no dynamic surface tinting)
+- Launcher icon always opens the full-screen settings UI; floating panel is only available from the live HUD
+- Shared settings controller between the full-screen app and the floating panel
+- GPL-3.0 license, app icon assets, refreshed README and screenshots
+
 ## v0.1.3 — FPS recovery after app switches
 
 - Re-resolve the foreground app's SurfaceFlinger layer when returning from another app or from HUD settings

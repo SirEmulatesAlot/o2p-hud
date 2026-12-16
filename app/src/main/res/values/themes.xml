@@ -1,12 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.O2PHud" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.O2PHud.Base" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
-        <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
-        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@color/oled_black</item>
+        <item name="android:navigationBarColor">@color/oled_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@color/oled_black</item>
+        <item name="android:colorBackground">@color/oled_black</item>
+        <item name="android:colorBackgroundFloating">@color/oled_black</item>
+
+        <!-- Pure black surfaces: empty pixels are off on OLED -->
+        <item name="colorSurface">@color/oled_black</item>
+        <item name="colorSurfaceDim">@color/oled_black</item>
+        <item name="colorSurfaceBright">@color/oled_black</item>
+        <item name="colorSurfaceContainerLowest">@color/oled_black</item>
+        <item name="colorSurfaceContainerLow">@color/oled_black</item>
+        <item name="colorSurfaceContainer">@color/oled_black</item>
+        <item name="colorSurfaceContainerHigh">@color/oled_black</item>
+        <item name="colorSurfaceContainerHighest">@color/oled_black</item>
+        <item name="colorOnSurface">@color/oled_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/oled_on_surface_variant</item>
+        <item name="colorSurfaceVariant">@color/oled_outline_variant</item>
+        <item name="colorOutline">@color/oled_outline</item>
+        <item name="colorOutlineVariant">@color/oled_outline_variant</item>
+        <item name="colorPrimary">@color/overlay_primary</item>
+        <item name="colorOnPrimary">#0B1220</item>
+        <item name="colorPrimaryContainer">@color/oled_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/oled_on_primary_container</item>
+        <item name="colorSecondary">@color/overlay_primary</item>
+        <item name="colorOnSecondary">#0B1220</item>
+        <item name="colorSecondaryContainer">@color/oled_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/oled_on_secondary_container</item>
+        <item name="colorTertiary">@color/overlay_primary</item>
+        <item name="colorOnTertiary">#0B1220</item>
+        <item name="colorTertiaryContainer">@color/oled_primary_container</item>
+        <item name="colorOnTertiaryContainer">@color/oled_on_primary_container</item>
+        <item name="colorError">@color/overlay_error</item>
+        <item name="colorOnError">#690005</item>
+        <item name="colorErrorContainer">@color/oled_error_container</item>
+        <item name="colorOnErrorContainer">@color/oled_on_error_container</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
+    </style>
+
+    <style name="Theme.O2PHud" parent="Theme.O2PHud.Base" />
+
+    <!-- Floating overlay settings panel: matches the HUD's translucent slate card -->
+    <style name="Theme.O2PHud.Panel" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackground">@android:color/transparent</item>
+        <item name="colorSurface">@android:color/transparent</item>
+        <item name="colorSurfaceDim">@android:color/transparent</item>
+        <item name="colorSurfaceBright">@android:color/transparent</item>
+        <item name="colorSurfaceContainerLowest">@android:color/transparent</item>
+        <item name="colorSurfaceContainerLow">@android:color/transparent</item>
+        <item name="colorSurfaceContainer">@android:color/transparent</item>
+        <item name="colorSurfaceContainerHigh">@android:color/transparent</item>
+        <item name="colorSurfaceContainerHighest">@android:color/transparent</item>
+        <item name="colorSurfaceVariant">#33FFFFFF</item>
+        <item name="colorOnSurface">@color/overlay_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/overlay_on_surface_variant</item>
+        <item name="colorOutline">#66FFFFFF</item>
+        <item name="colorOutlineVariant">#40FFFFFF</item>
+        <item name="colorPrimary">@color/overlay_primary</item>
+        <item name="colorOnPrimary">#0B1220</item>
+        <item name="colorPrimaryContainer">#2A3D55</item>
+        <item name="colorOnPrimaryContainer">#D6E3FF</item>
+        <item name="colorSecondary">@color/overlay_primary</item>
+        <item name="colorOnSecondary">#0B1220</item>
+        <item name="colorSecondaryContainer">#2E4157</item>
+        <item name="colorOnSecondaryContainer">#D6E3FF</item>
+        <item name="colorTertiary">@color/overlay_primary</item>
+        <item name="colorOnTertiary">#0B1220</item>
+        <item name="colorTertiaryContainer">#2A3D55</item>
+        <item name="colorOnTertiaryContainer">#D6E3FF</item>
+        <item name="colorError">@color/overlay_error</item>
+        <item name="colorOnError">#690005</item>
+        <item name="colorErrorContainer">#5C1A1A</item>
+        <item name="colorOnErrorContainer">#FFDAD6</item>
+        <item name="elevationOverlayEnabled">false</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.Material3.MaterialAlertDialog</item>
     </style>
 </resources>

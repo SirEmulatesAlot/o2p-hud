@@ -90,6 +90,10 @@ public final class DiagnosticsReporter {
                     .append(" cols=").append(Prefs.getCols(context))
                     .append(" layout=").append(Prefs.getLayout(context))
                     .append(" opacity=").append(Prefs.getOpacity(context))
+                    .append(" textOpacity=").append(Prefs.getTextOpacity(context))
+                    .append(" panelOpacity=").append(Prefs.getPanelOpacity(context))
+                    .append(" panelTextOpacity=").append(Prefs.getPanelTextOpacity(context))
+                    .append(" appearanceMode=").append(Prefs.isAdvancedMode(context) ? "advanced" : "basic")
                     .append(" scale=").append(Prefs.getScale(context)).append("\n");
             b.append("Selected: ");
             for (Metric m : Prefs.selectedInOrder(context)) b.append(m.id).append(' ');
