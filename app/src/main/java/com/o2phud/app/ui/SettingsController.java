@@ -15,12 +15,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.navigationrail.NavigationRailView;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.tabs.TabLayout;
 import com.o2phud.app.Metric;
 import com.o2phud.app.Prefs;
 import com.o2phud.app.R;
@@ -53,6 +52,7 @@ public final class SettingsController {
     private final Host host;
 
     private final NavigationRailView rail;
+    private final TabLayout panelTabs;
     private final View sectionOverlay;
     private final View sectionStats;
     private final View sectionPermissions;
@@ -66,15 +66,12 @@ public final class SettingsController {
     private final TextView rowsValue;
     private final TextView colsValue;
     private final TextView capacityText;
-    private final Chip chip1x4;
-    private final Chip chip1x6;
-    private final Chip chip2x3;
-    private final Chip chip3x2;
-    private final Chip chip2x5;
     private final MaterialButtonToggleGroup layoutToggle;
     private final MaterialButtonToggleGroup appearanceModeToggle;
     private final View basicAppearanceGroup;
     private final View advancedAppearanceGroup;
+    private final View basicPanelOpacityGroup;
+    private final View advancedPanelOpacityGroup;
     private final Slider basicHudOpacitySlider;
     private final Slider basicPanelOpacitySlider;
     private final Slider hudContainerOpacitySlider;
@@ -115,6 +112,7 @@ public final class SettingsController {
         this.host = host;
 
         rail = root.findViewById(R.id.rail);
+        panelTabs = root.findViewById(R.id.panelTabs);
         sectionOverlay = root.findViewById(R.id.sectionOverlay);
         sectionStats = root.findViewById(R.id.sectionStats);
         sectionPermissions = root.findViewById(R.id.sectionPermissions);
@@ -128,15 +126,12 @@ public final class SettingsController {
         rowsValue = root.findViewById(R.id.rowsValue);
         colsValue = root.findViewById(R.id.colsValue);
         capacityText = root.findViewById(R.id.capacityText);
-        chip1x4 = root.findViewById(R.id.chip1x4);
-        chip1x6 = root.findViewById(R.id.chip1x6);
-        chip2x3 = root.findViewById(R.id.chip2x3);
-        chip3x2 = root.findViewById(R.id.chip3x2);
-        chip2x5 = root.findViewById(R.id.chip2x5);
         layoutToggle = root.findViewById(R.id.layoutToggle);
         appearanceModeToggle = root.findViewById(R.id.appearanceModeToggle);
         basicAppearanceGroup = root.findViewById(R.id.basicAppearanceGroup);
         advancedAppearanceGroup = root.findViewById(R.id.advancedAppearanceGroup);
+        basicPanelOpacityGroup = root.findViewById(R.id.basicPanelOpacityGroup);
+        advancedPanelOpacityGroup = root.findViewById(R.id.advancedPanelOpacityGroup);
         basicHudOpacitySlider = root.findViewById(R.id.basicHudOpacitySlider);
         basicPanelOpacitySlider = root.findViewById(R.id.basicPanelOpacitySlider);
         hudContainerOpacitySlider = root.findViewById(R.id.hudContainerOpacitySlider);
@@ -164,14 +159,15 @@ public final class SettingsController {
         diagnosticsText = root.findViewById(R.id.diagnosticsText);
         refreshDiagnostics = root.findViewById(R.id.refreshDiagnostics);
 
-        rail.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_overlay) showSection(sectionOverlay);
-            else if (id == R.id.nav_stats) showSection(sectionStats);
-            else if (id == R.id.nav_permissions) showSection(sectionPermissions);
-            else if (id == R.id.nav_diagnostics) showSection(sectionDiagnostics);
-            return true;
-        });
+        if (rail != null) {
+            rail.setOnItemSelectedListener(item -> {
+                showSectionById(item.getItemId());
+                return true;
+            });
+        }
+        if (panelTabs != null) {
+            setupPanelTabs(panelTabs);
+        }
 
         RecyclerView list = root.findViewById(R.id.statsList);
         adapter = new StatsAdapter(new StatsAdapter.Listener() {
@@ -228,13 +224,67 @@ public final class SettingsController {
         setupPermissions();
         setupDiagnostics();
 
-        rail.setSelectedItemId(R.id.nav_stats);
+        selectSection(R.id.nav_stats);
         bindFromPrefs();
         updatePermissions();
     }
 
     public void selectSetupSection() {
-        rail.setSelectedItemId(R.id.nav_permissions);
+        selectSection(R.id.nav_permissions);
+    }
+
+    private void setupPanelTabs(TabLayout tabs) {
+        int[] ids = {R.id.nav_overlay, R.id.nav_stats, R.id.nav_permissions, R.id.nav_diagnostics};
+        int[] labels = {R.string.nav_overlay, R.string.nav_stats, R.string.nav_permissions, R.string.nav_diagnostics};
+        for (int i = 0; i < ids.length; i++) {
+            tabs.addTab(tabs.newTab().setText(labels[i]).setTag(ids[i]));
+        }
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                Object tag = tab.getTag();
+                if (tag instanceof Integer) showSectionById((Integer) tag);
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+                // no-op
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+                Object tag = tab.getTag();
+                if (tag instanceof Integer) showSectionById((Integer) tag);
+            }
+        });
+    }
+
+    private void selectSection(int id) {
+        if (rail != null) {
+            rail.setSelectedItemId(id);
+            return;
+        }
+        if (panelTabs != null) {
+            for (int i = 0; i < panelTabs.getTabCount(); i++) {
+                TabLayout.Tab tab = panelTabs.getTabAt(i);
+                if (tab != null && Integer.valueOf(id).equals(tab.getTag())) {
+                    if (panelTabs.getSelectedTabPosition() == i) {
+                        showSectionById(id);
+                    } else {
+                        panelTabs.selectTab(tab);
+                    }
+                    return;
+                }
+            }
+        }
+        showSectionById(id);
+    }
+
+    private void showSectionById(int id) {
+        if (id == R.id.nav_overlay) showSection(sectionOverlay);
+        else if (id == R.id.nav_stats) showSection(sectionStats);
+        else if (id == R.id.nav_permissions) showSection(sectionPermissions);
+        else if (id == R.id.nav_diagnostics) showSection(sectionDiagnostics);
     }
 
     public void onResume() {
@@ -253,12 +303,6 @@ public final class SettingsController {
         root.findViewById(R.id.colsMinus).setOnClickListener(v -> changeCols(-1));
         root.findViewById(R.id.colsPlus).setOnClickListener(v -> changeCols(1));
         root.findViewById(R.id.fitButton).setOnClickListener(v -> fitGrid());
-
-        chip1x4.setOnClickListener(v -> setGrid(1, 4));
-        chip1x6.setOnClickListener(v -> setGrid(1, 6));
-        chip2x3.setOnClickListener(v -> setGrid(2, 3));
-        chip3x2.setOnClickListener(v -> setGrid(3, 2));
-        chip2x5.setOnClickListener(v -> setGrid(2, 5));
 
         layoutToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (binding || !isChecked) return;
@@ -461,6 +505,9 @@ public final class SettingsController {
         boolean advanced = Prefs.isAdvancedMode(context);
         basicAppearanceGroup.setVisibility(advanced ? View.GONE : View.VISIBLE);
         advancedAppearanceGroup.setVisibility(advanced ? View.VISIBLE : View.GONE);
+        basicHudOpacityValue.setVisibility(advanced ? View.GONE : View.VISIBLE);
+        basicPanelOpacityGroup.setVisibility(advanced ? View.GONE : View.VISIBLE);
+        advancedPanelOpacityGroup.setVisibility(advanced ? View.VISIBLE : View.GONE);
     }
 
     private void updateGridUi() {
@@ -476,11 +523,6 @@ public final class SettingsController {
                 : MaterialColors.getColor(capacityText,
                         com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
         capacityText.setTextColor(color);
-        chip1x4.setChecked(rows == 1 && cols == 4);
-        chip1x6.setChecked(rows == 1 && cols == 6);
-        chip2x3.setChecked(rows == 2 && cols == 3);
-        chip3x2.setChecked(rows == 3 && cols == 2);
-        chip2x5.setChecked(rows == 2 && cols == 5);
         adapter.setCapacity(capacity);
     }
 

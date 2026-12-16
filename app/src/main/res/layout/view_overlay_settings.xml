@@ -29,18 +29,24 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="20dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="4dp">
+                android:paddingStart="16dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="0dp">
 
-                <TextView
+                <com.google.android.material.tabs.TabLayout
+                    android:id="@+id/panelTabs"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:layout_weight="1"
-                    android:text="Overlay settings"
-                    android:textAppearance="?attr/textAppearanceTitleLarge"
-                    android:textColor="?attr/colorOnSurface" />
+                    app:tabGravity="fill"
+                    app:tabIndicatorColor="?attr/colorPrimary"
+                    app:tabMinWidth="0dp"
+                    app:tabMode="fixed"
+                    app:tabPaddingEnd="4dp"
+                    app:tabPaddingStart="4dp"
+                    app:tabSelectedTextColor="?attr/colorPrimary"
+                    app:tabTextColor="?attr/colorOnSurfaceVariant" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/panelFullSettings"
@@ -48,6 +54,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="Full settings" />
 
                 <com.google.android.material.button.MaterialButton
@@ -56,15 +64,35 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:minWidth="0dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="Done" />
 
             </LinearLayout>
 
-            <include
-                layout="@layout/view_settings_content"
+            <FrameLayout
+                android:id="@+id/panelSections"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1" />
+                android:layout_weight="1">
+
+                <include
+                    android:id="@+id/sectionOverlay"
+                    layout="@layout/section_overlay" />
+
+                <include
+                    android:id="@+id/sectionStats"
+                    layout="@layout/section_stats_panel" />
+
+                <include
+                    android:id="@+id/sectionPermissions"
+                    layout="@layout/section_permissions" />
+
+                <include
+                    android:id="@+id/sectionDiagnostics"
+                    layout="@layout/section_diagnostics" />
+
+            </FrameLayout>
 
         </LinearLayout>
 

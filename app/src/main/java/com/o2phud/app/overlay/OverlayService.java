@@ -302,7 +302,6 @@ public class OverlayService extends Service {
             params.width = Math.max(dp(90), Math.round(dm.widthPixels * fraction));
             // Keep the anchor inside the screen after resizing, then apply the current burn-in offset.
             applyHudPosition();
-            refreshPanelPlacement();
         }
     }
 
@@ -352,7 +351,6 @@ public class OverlayService extends Service {
                 burnInOffsetY = 0;
                 burnInStep = 0;
                 applyHudPosition();
-                refreshPanelPlacement();
             }
         } else {
             resumeBurnInIfAllowed();
@@ -377,7 +375,6 @@ public class OverlayService extends Service {
         burnInOffsetX = dp((grid[0] - 2) * 2);
         burnInOffsetY = dp((grid[1] - 2) * 2);
         applyHudPosition();
-        refreshPanelPlacement();
         mainHandler.postDelayed(burnInRunnable, BURN_IN_INTERVAL_MS);
     }
 
@@ -388,7 +385,6 @@ public class OverlayService extends Service {
     private void applyHudAppearanceNow() {
         if (overlayView == null) return;
         overlayView.applyAppearance(Prefs.getOpacity(this), Prefs.getTextOpacity(this));
-        refreshPanelPlacement();
     }
 
     private void applyPanelAppearanceNow() {
@@ -416,15 +412,6 @@ public class OverlayService extends Service {
             return new Rect(params.x, params.y, params.x + params.width, params.y + fallbackH);
         }
         return new Rect(loc[0], loc[1], loc[0] + w, loc[1] + h);
-    }
-
-    private void refreshPanelPlacement() {
-        if (settingsPanel == null || !settingsPanel.isShowing() || overlayView == null) return;
-        overlayView.post(() -> {
-            if (settingsPanel == null || !settingsPanel.isShowing()) return;
-            Rect bounds = overlayView.isAttachedToWindow() ? hudBounds() : null;
-            if (bounds != null) settingsPanel.updateHudBounds(bounds);
-        });
     }
 
     private void attachDrag() {

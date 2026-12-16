@@ -168,12 +168,6 @@ public final class SettingsPanelWindow {
         listener.onPanelDismissed();
     }
 
-    public void updateHudBounds(Rect bounds) {
-        if (root == null || bounds == null) return;
-        hudBounds.set(bounds);
-        positionCard();
-    }
-
     public void applyAppearance() {
         if (card == null || content == null) return;
         float container = Prefs.getPanelOpacity(service);
@@ -200,12 +194,12 @@ public final class SettingsPanelWindow {
         int hudRight = hudBounds.right - rootLoc[0];
         int hudBottom = hudBounds.bottom - rootLoc[1];
 
-        int margin = dp(16);
-        int gap = dp(12);
-        int desiredW = Math.round(rw * 0.74f);
-        int minW = Math.min(rw - 2 * margin, dp(460));
+        int margin = dp(10);
+        int gap = dp(8);
+        int desiredW = Math.round(rw * 0.76f);
+        int minW = Math.min(rw - 2 * margin, dp(420));
         int desiredH = Math.round(rh * 0.86f);
-        int minH = Math.round(rh * 0.50f);
+        int minH = Math.round(rh * 0.52f);
         int cardW = Math.min(Math.max(desiredW, minW), rw - 2 * margin);
         int cardH;
         int left;

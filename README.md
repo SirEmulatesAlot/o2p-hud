@@ -8,10 +8,10 @@ An **OLED Friendly HUD** for the **AYN Odin 2 Portal**. No root needed: it runs 
 
 - **Stats:** presented FPS, frame time, 1% low, CPU load/clock, GPU load/clock, whole-device power draw, battery %, and estimated time left.
 - **Burn-in protection:** OLED Friendly HUD slowly shifts the HUD within ±4 dp on a 5×5 grid (2 dp per step, every 30 seconds) so static labels and borders don’t sit on the same OLED pixels. Pauses while dragging, pinching, or when the floating settings panel is open. On by default in **Overlay → Burn-in protection**.
-- **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns), list layout, per-stat toggles, and drag-to-reorder.
+- **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns) with manual steppers and Fit, list layout, per-stat toggles, and drag-to-reorder.
 - **Resize:** pinch the live HUD with two fingers, or use the HUD size slider.
-- **Appearance:** separate **Container opacity** and **Text opacity** controls for the HUD and for the floating settings panel. **Basic** mode links each pair into one slider; **Advanced** splits them for tuning, with live preview while dragging.
-- **Floating settings:** long-press the HUD to open a floating settings panel while your game keeps running behind it. The HUD stays visible and updates in real time. Launcher icon always opens the full-screen settings UI.
+- **Quick HUD opacity:** the first card in Stats. **Basic** mode moves HUD container + text together with one slider; **Advanced** splits them into Container opacity and Text opacity. Live percentage readouts and real-time HUD preview while dragging. Settings panel opacity lives under **Layout & appearance**.
+- **Floating settings:** long-press the HUD to open a compact tabbed floating panel while your game keeps running behind it. The HUD stays visible and updates in real time, but the panel’s size and position stay fixed while open so controls never move under your finger; placement is recalculated when you reopen it (for example beside a tall vertical HUD). Launcher icon always opens the full-screen settings UI.
 - **OLED full-screen UI:** the full settings app uses a true-black theme so empty pixels are off on OLED.
 - **Tiling:** Quick Settings tile (`Perf overlay`) toggles the service; long-press the tile opens settings.
 - **Diagnostics:** in-app report for PServerBinder, SurfaceFlinger layers, GPU/battery nodes, and saved preferences.
@@ -22,13 +22,17 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 
 ## Screenshots
 
-| Full-screen Stats | Appearance controls |
+| Full-screen Stats | Full-screen Overlay |
 | --- | --- |
-| ![Stats settings](docs/screenshots/settings-stats.png) | ![Appearance controls](docs/screenshots/settings-appearance.png) |
+| ![Stats settings](docs/screenshots/settings-stats.png) | ![Overlay settings](docs/screenshots/settings-overlay.png) |
 
-| Full-screen Overlay | Floating settings panel over live HUD |
+| Floating panel · Basic | Floating panel · Advanced |
 | --- | --- |
-| ![Overlay settings](docs/screenshots/settings-overlay.png) | ![Floating panel](docs/screenshots/overlay-panel.png) |
+| ![Floating panel Basic](docs/screenshots/overlay-panel.png) | ![Floating panel Advanced](docs/screenshots/overlay-panel-advanced.png) |
+
+| Panel fixed while HUD goes vertical | Panel reopened beside vertical HUD |
+| --- | --- |
+| ![Panel stays fixed during live HUD change](docs/screenshots/overlay-panel-frozen.png) | ![Panel beside vertical HUD](docs/screenshots/overlay-panel-vertical.png) |
 
 | Grid overlay | One-row strip |
 | --- | --- |
@@ -42,7 +46,7 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 | --- | --- |
 | ![Quick Settings on](docs/screenshots/quick-settings-on.png) | ![Quick Settings off](docs/screenshots/quick-settings-off.png) |
 
-> Screenshots were captured on an Android emulator. FPS, CPU, and GPU show `--` there because the emulator has no PServerBinder, cpuidle, or kgsl nodes.
+> Screenshots were captured on an Android emulator at 1920×1080 landscape (Portal resolution; panel captures at 420 dpi to exercise denser layouts). FPS, CPU, and GPU show `--` there because the emulator has no PServerBinder, cpuidle, or kgsl nodes.
 
 ## Install (no root, no ADB, no PC)
 
@@ -71,7 +75,8 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 - Power is **whole-device draw**, not per-game power. Time left is an estimate and shows `Charging` while externally powered.
 - Android owns the Quick Settings shade; the app can supply a standard tile but cannot inject a custom panel into System UI without root.
 - Some system screens intentionally hide non-system overlays (for example, system Settings). Returning to the game re-resolves the FPS layer.
-- **Basic** opacity mode drives container and text together; switch to **Advanced** to split them. Panel appearance sliders affect only the floating panel, not the full-screen app.
+- **Basic** opacity mode drives container and text together; switch to **Advanced** to split them. Panel opacity sliders affect only the floating panel, not the full-screen app.
+- The floating panel keeps its size and position while open; if the HUD grows behind it during a live edit, the panel stays usable and the HUD updates behind it. Close and reopen the panel to reposition it around the new HUD shape.
 - **Burn-in protection** reduces OLED burn-in risk by moving the HUD over time, but no software setting can guarantee zero burn-in. Static content outside the HUD (game UI, system bars) is not affected by this app.
 - Target device is the AYN Odin 2 Portal. Other AYN Odin devices may work if they expose the same PServerBinder and sysfs layout.
 

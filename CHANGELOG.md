@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.6 — Floating panel polish and quick opacity
+
+- Removed confusing row/column preset chips; manual Rows/Columns steppers and Fit remain
+- Quick **HUD opacity** card at the top of Stats in both the floating panel and full-screen settings
+  - Basic: one slider moves HUD container + text together
+  - Advanced: expands into Container opacity and Text opacity
+- Settings panel opacity controls moved to the set-and-forget **Layout & appearance** card
+- Floating settings panel redesigned with its own compact layout:
+  - Top tab strip (Overlay, Stats, Permissions, Diagnostics) with Full settings and Done in one row
+  - Single-column responsive Stats page; no squeezed side-by-side columns on high-density screens
+  - HUD opacity stays visible above the fold without scrolling
+- Panel size and position are fixed once opened; HUD changes update live behind it without moving or reflowing controls
+- Panel placement is recalculated on reopen, so a tall vertical HUD gets a clean side-by-side panel
+- Full-screen Stats keeps the two-column layout with the quick HUD opacity card first and no presets
+
 ## v0.1.5 — OLED Friendly HUD: burn-in protection
 
 - Slow HUD pixel-shift for OLED burn-in protection: ±4 dp bounded drift on a 5×5 grid, 2 dp per step every 30 seconds
