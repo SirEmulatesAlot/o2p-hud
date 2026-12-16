@@ -15,6 +15,8 @@ import java.util.regex.Pattern;
 
 public final class FpsCollector {
     private static final Pattern PAGE_FLIPS = Pattern.compile("Parcel\\(\\s*([0-9a-fA-F]{8})");
+    private static final long RESOLVE_RETRY_MS = 1_500L;
+    private static final int MAX_BAD_TICKS = 2;
 
     private final Context context;
     private final PServerClient shell;
@@ -27,13 +29,14 @@ public final class FpsCollector {
     private String layer;
     private List<String> candidates = new ArrayList<>();
     private int candidateIndex;
-    private int staleTicks;
+    private int badTicks;
     private long lastResolve;
     private long lastPackageAt;
     private Long lastFlips;
     private long lastFlipsAt;
     private Sample lastSample;
     private long lastSampleAt;
+    private volatile boolean resetRequested;
 
     public FpsCollector(Context context, PServerClient shell, RootLines rootLines) {
         this.context = context.getApplicationContext();
@@ -43,9 +46,23 @@ public final class FpsCollector {
         this.launcherPackage = UsageAccess.launcherPackage(this.context);
     }
 
+    /**
+     * Drop cached foreground/layer state before the next sample. Called when the overlay is
+     * shown again (for example after closing HUD settings), because the streaming app may
+     * have recreated its SurfaceView while the overlay was hidden.
+     */
+    public void requestReset() {
+        resetRequested = true;
+    }
+
     public Sample sample(boolean enabled) {
         if (!enabled || rootLines == null) return null;
         long now = SystemClock.elapsedRealtime();
+        if (resetRequested) {
+            resetRequested = false;
+            resetAll();
+        }
+
         String pkg = UsageAccess.foregroundPackage(context);
 
         // UsageStats can briefly return null during activity transitions. Keep the last
@@ -58,7 +75,7 @@ public final class FpsCollector {
             }
         }
 
-        if (pkg.equals(ownPackage) || pkg.equals(launcherPackage) || "com.android.systemui".equals(pkg)) {
+        if (isIgnoredPackage(pkg)) {
             resetAll();
             return null;
         }
@@ -68,37 +85,31 @@ public final class FpsCollector {
             lastPackageAt = now;
             lastSample = null;
             lastSampleAt = 0L;
-            resolveLayer(pkg);
+            resolveLayer(pkg, now);
         } else {
             lastPackageAt = now;
-        }
-
-        if (layer == null && now - lastResolve > 5_000L) {
-            resolveLayer(pkg);
+            if (layer == null && now - lastResolve >= RESOLVE_RETRY_MS) {
+                resolveLayer(pkg, now);
+            }
         }
 
         if (layer != null) {
-            String out = rootLines.run("dumpsys SurfaceFlinger --latency " + RootLines.shellQuote(layer));
-            List<Long> presents = parseLatency(out);
-            Long before = tracker.newest();
-            tracker.add(presents);
-            Long after = tracker.newest();
-            if (after != null && !after.equals(before)) {
-                staleTicks = 0;
-                Float fps = tracker.fps();
-                if (fps != null) {
-                    return cache(new Sample(fps, tracker.frameTimeMs(), tracker.onePercentLow(), layer), now);
-                }
-            } else {
-                staleTicks++;
-                if (staleTicks >= 5) {
-                    staleTicks = 0;
-                    candidateIndex++;
-                    if (candidateIndex >= candidates.size()) {
-                        resolveLayer(pkg);
-                    } else {
-                        layer = candidates.get(candidateIndex);
-                        tracker.clear();
+            Sample fresh = pollLayer();
+            if (fresh != null) {
+                badTicks = 0;
+                return cache(fresh, now);
+            }
+
+            // A layer can keep emitting the odd timestamp without producing enough frames
+            // for an FPS value. Count any tick without a usable FPS as unhealthy, so a
+            // half-dead layer cannot pin the HUD to "--" forever.
+            badTicks++;
+            if (badTicks >= MAX_BAD_TICKS) {
+                badTicks = 0;
+                if (advanceOrResolve(pkg, now)) {
+                    fresh = pollLayer();
+                    if (fresh != null) {
+                        return cache(fresh, now);
                     }
                 }
             }
@@ -113,6 +124,39 @@ public final class FpsCollector {
             return pageFlips == null ? null : cache(pageFlips, now);
         }
         return null;
+    }
+
+    private boolean isIgnoredPackage(String pkg) {
+        return pkg.equals(ownPackage)
+                || (launcherPackage != null && pkg.equals(launcherPackage))
+                || "com.android.systemui".equals(pkg);
+    }
+
+    private Sample pollLayer() {
+        if (layer == null) return null;
+        String out = rootLines.run("dumpsys SurfaceFlinger --latency " + RootLines.shellQuote(layer));
+        List<Long> presents = parseLatency(out);
+        if (presents.isEmpty()) return null;
+        Long before = tracker.newest();
+        tracker.add(presents);
+        Long after = tracker.newest();
+        if (after == null || after.equals(before)) return null;
+        Float fps = tracker.fps();
+        if (fps == null) return null;
+        return new Sample(fps, tracker.frameTimeMs(), tracker.onePercentLow(), layer);
+    }
+
+    private boolean advanceOrResolve(String pkg, long now) {
+        candidateIndex++;
+        if (candidateIndex < candidates.size()) {
+            layer = candidates.get(candidateIndex);
+            tracker.clear();
+            return true;
+        }
+        // Re-list SurfaceFlinger layers instead of trusting a stale candidate list. The
+        // foreground app often destroys and recreates its SurfaceView across app switches.
+        resolveLayer(pkg, now);
+        return layer != null;
     }
 
     private Sample cache(Sample sample, long now) {
@@ -131,17 +175,21 @@ public final class FpsCollector {
         foregroundPackage = null;
         layer = null;
         candidates.clear();
+        candidateIndex = 0;
+        badTicks = 0;
         lastSample = null;
         lastSampleAt = 0L;
         lastPackageAt = 0L;
-        staleTicks = 0;
+        lastResolve = 0L;
+        lastFlips = null;
+        lastFlipsAt = 0L;
     }
 
-    private void resolveLayer(String pkg) {
+    private void resolveLayer(String pkg, long now) {
         foregroundPackage = pkg;
-        lastResolve = SystemClock.elapsedRealtime();
+        lastResolve = now;
         candidateIndex = 0;
-        staleTicks = 0;
+        badTicks = 0;
         tracker.clear();
         String list = rootLines.run("dumpsys SurfaceFlinger --list");
         candidates = layerCandidates(list, pkg);

@@ -79,7 +79,13 @@ public final class MetricsEngine {
     }
 
     public void setPaused(boolean paused) {
+        boolean wasPaused = this.paused;
         this.paused = paused;
+        if (wasPaused && !paused) {
+            // Returning from HUD settings or another hidden state: re-resolve the foreground
+            // layer instead of trusting a layer cached before the app switch.
+            fps.requestReset();
+        }
     }
 
     public PServerClient shell() {

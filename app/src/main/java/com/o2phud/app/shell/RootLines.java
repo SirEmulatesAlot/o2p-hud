@@ -4,6 +4,7 @@ import android.content.Context;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -20,7 +21,7 @@ public final class RootLines {
 
     private final PServerClient shell;
     private final File script;
-    private boolean broken;
+    private boolean verified;
 
     public RootLines(Context context, PServerClient shell) {
         this.shell = shell;
@@ -28,32 +29,52 @@ public final class RootLines {
     }
 
     public synchronized String run(String command) {
-        if (broken || shell == null || !shell.isAvailable()) return null;
+        if (shell == null || !shell.isAvailable()) return null;
         if (!ensureScript()) return null;
         String raw = shell.exec("sh " + shellQuote(script.getAbsolutePath()) + " " + shellQuote(command));
-        if (raw == null) return null;
+        if (raw == null) {
+            // PServer can briefly fail while the system is busy (for example during an app
+            // switch). Do not latch that failure forever; re-verify on the next call.
+            verified = false;
+            return null;
+        }
         return raw.replace(SEP, '\n').trim();
     }
 
     private boolean ensureScript() {
-        if (broken) return false;
         try {
             if (!script.exists() || script.length() == 0) {
-                try (FileOutputStream out = new FileOutputStream(script)) {
-                    out.write(SCRIPT.getBytes(StandardCharsets.UTF_8));
-                }
+                writeScript();
+                verified = false;
             }
-            String check = shell.exec("sh " + shellQuote(script.getAbsolutePath())
-                    + " " + shellQuote("echo ok"));
-            if (check == null || !check.replace(SEP, '\n').trim().equals("ok")) {
-                broken = true;
-                return false;
+            if (verified) return true;
+            if (checkScript()) {
+                verified = true;
+                return true;
             }
-            return true;
+            // A transient failure or a truncated script should heal on the next attempt,
+            // not disable FPS for the lifetime of the service.
+            writeScript();
+            if (checkScript()) {
+                verified = true;
+                return true;
+            }
+            return false;
         } catch (Throwable ignored) {
-            broken = true;
             return false;
         }
+    }
+
+    private void writeScript() throws IOException {
+        try (FileOutputStream out = new FileOutputStream(script)) {
+            out.write(SCRIPT.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    private boolean checkScript() {
+        String check = shell.exec("sh " + shellQuote(script.getAbsolutePath())
+                + " " + shellQuote("echo ok"));
+        return check != null && check.replace(SEP, '\n').trim().equals("ok");
     }
 
     public static String shellQuote(String value) {

@@ -44,7 +44,7 @@ At 60% HUD size the same 2×3 layout becomes a thin top bar: [overlay-60.png](do
 
 ## Install
 
-1. Download `O2P-HUD-v0.1.2.apk` from `releases/v0.1.2/`.
+1. Download `O2P-HUD-v0.1.3.apk` from `releases/v0.1.3/`.
 2. Sideload it on the O2P.
 3. Open **O2P HUD** and grant:
    - **Display over other apps**
@@ -63,7 +63,7 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 - Power is **whole-device draw**, not per-game power. Time remaining is an estimate and hides while charging.
 - Android owns the shade; this app can supply a standard Quick Settings tile but cannot inject a custom panel into System UI without root.
 - Some system screens intentionally hide non-system overlays (for example, system Settings).
-- This is v0.1.2. FPS/GPU paths are built from the known O2P/PServer approach but still need a real-device test.
+- This is v0.1.3. FPS/GPU paths are built from the known O2P/PServer approach but still need a real-device test.
 
 ## Diagnostics
 

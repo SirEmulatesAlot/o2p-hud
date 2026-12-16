@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.3 — FPS recovery after app switches
+
+- Re-resolve the foreground app's SurfaceFlinger layer when returning from another app or from HUD settings
+- Treat any sample without a valid FPS as unhealthy, so a half-dead layer can't pin FPS to `--`
+- Switch layers and re-list layers after 2 bad samples instead of 5
+- Retry layer resolution every 1.5 seconds when no layer is found
+- Clear cached foreground/layer state when the overlay is shown again after being hidden
+- Fix PServer shell wrapper permanently disabling itself after one transient command failure
+- Re-acquire the PServerBinder service if its binder dies instead of keeping a dead handle
+
 ## v0.1.2 — HUD resize
 
 - Pinch the live HUD with two fingers to shrink it (60%–100%)
