@@ -18,35 +18,7 @@ An **OLED Friendly HUD** for the **AYN Odin 2 Portal**. No root needed: it runs 
 
 No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 
-![HUD and floating settings panel](docs/screenshots/overlay-panel.png)
-
-## Screenshots
-
-| Full-screen Stats | Full-screen Overlay |
-| --- | --- |
-| ![Stats settings](docs/screenshots/settings-stats.png) | ![Overlay settings](docs/screenshots/settings-overlay.png) |
-
-| Floating panel · Basic | Floating panel · Advanced |
-| --- | --- |
-| ![Floating panel Basic](docs/screenshots/overlay-panel.png) | ![Floating panel Advanced](docs/screenshots/overlay-panel-advanced.png) |
-
-| Panel fixed while HUD goes vertical | Panel reopened beside vertical HUD |
-| --- | --- |
-| ![Panel stays fixed during live HUD change](docs/screenshots/overlay-panel-frozen.png) | ![Panel beside vertical HUD](docs/screenshots/overlay-panel-vertical.png) |
-
-| Grid overlay | One-row strip |
-| --- | --- |
-| ![Grid overlay](docs/screenshots/overlay-grid.png) | ![Strip overlay](docs/screenshots/overlay-strip.png) |
-
-| List overlay | Small HUD (60%) |
-| --- | --- |
-| ![List overlay](docs/screenshots/overlay-list.png) | ![Small HUD](docs/screenshots/overlay-60.png) |
-
-| Quick Settings on | Quick Settings off |
-| --- | --- |
-| ![Quick Settings on](docs/screenshots/quick-settings-on.png) | ![Quick Settings off](docs/screenshots/quick-settings-off.png) |
-
-> Screenshots were captured on an Android emulator at 1920×1080 landscape (Portal resolution; panel captures at 420 dpi to exercise denser layouts). FPS, CPU, and GPU show `--` there because the emulator has no PServerBinder, cpuidle, or kgsl nodes.
+![O2P HUD running over a game](docs/screenshots/hero.png)
 
 ## Install (no root, no ADB, no PC)
 
