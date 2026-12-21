@@ -33,6 +33,7 @@ public final class OverlayHudView extends LinearLayout {
     private final int primary;
     private final int onSurface;
     private final int onSurfaceVariant;
+    private FpsSparklineView sparkline;
     private float containerOpacity = Prefs.DEFAULT_CONTAINER_OPACITY;
     private float textOpacity = Prefs.DEFAULT_TEXT_OPACITY;
     private float hudScale = 1f;
@@ -82,6 +83,9 @@ public final class OverlayHudView extends LinearLayout {
         }
         int dividerColor = (Math.round(DIVIDER_ALPHA * containerOpacity) << 24) | 0x00FFFFFF;
         for (View divider : dividers) divider.setBackgroundColor(dividerColor);
+        if (sparkline != null) {
+            sparkline.setLineColor(alphaColor(primary, textOpacity));
+        }
     }
 
     /** Lightweight update used while opacity sliders are dragged; does not rebuild child views. */
@@ -93,12 +97,14 @@ public final class OverlayHudView extends LinearLayout {
     }
 
     public void configure(List<Metric> metrics, int rows, int cols, String layout,
-                          float containerOpacity, float textOpacity, float scale) {
+                          float containerOpacity, float textOpacity, float scale,
+                          boolean showFpsGraph) {
         removeAllViews();
         valueViews.clear();
         labelViews.clear();
         extraTextViews.clear();
         dividers.clear();
+        sparkline = null;
         this.containerOpacity = Prefs.clampContainerOpacity(containerOpacity);
         this.textOpacity = Prefs.clampTextOpacity(textOpacity);
         hudScale = Math.max(0.5f, Math.min(1.1f, scale));
@@ -120,6 +126,15 @@ public final class OverlayHudView extends LinearLayout {
             configureList(metrics);
         } else {
             configureGrid(metrics, rows, cols);
+        }
+        if (showFpsGraph && metrics.contains(Metric.FPS)) {
+            FpsSparklineView graph = new FpsSparklineView(getContext());
+            graph.setStrokeWidth(Math.max(1f, dp(1.5f * hudScale)));
+            LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT, Math.max(dp(8f), dp(16f * hudScale)));
+            gp.topMargin = dp(8f * hudScale);
+            addView(graph, gp);
+            sparkline = graph;
         }
         applyTextColors();
     }
@@ -229,6 +244,9 @@ public final class OverlayHudView extends LinearLayout {
         for (Metric metric : new ArrayList<>(valueViews.keySet())) {
             TextView v = valueViews.get(metric);
             if (v != null) v.setText(snapshot.get(metric));
+        }
+        if (sparkline != null) {
+            sparkline.setData(snapshot.getFpsTimeline());
         }
     }
 

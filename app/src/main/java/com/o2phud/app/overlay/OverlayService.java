@@ -68,7 +68,7 @@ public class OverlayService extends Service {
     private WindowManager.LayoutParams params;
     private MetricsEngine engine;
     private MetricsSnapshot lastSnapshot;
-    private int notificationTick;
+    private long lastNotificationAt;
     private boolean overlayVisible;
     private float hudScale = 1.0f;
     private float scaleTarget = 1.0f;
@@ -170,8 +170,9 @@ public class OverlayService extends Service {
         engine = new MetricsEngine(this, snapshot -> {
             lastSnapshot = snapshot;
             if (overlayView != null) overlayView.apply(snapshot);
-            notificationTick++;
-            if (notificationTick % 5 == 0) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastNotificationAt >= 5_000L) {
+                lastNotificationAt = now;
                 Notification n = buildNotification(notificationText(snapshot));
                 NotificationManager nm = getSystemService(NotificationManager.class);
                 if (nm != null) nm.notify(NOTIF_ID, n);
@@ -291,7 +292,8 @@ public class OverlayService extends Service {
         String layout = Prefs.getLayout(this);
         float opacity = Prefs.getOpacity(this);
         float textOpacity = Prefs.getTextOpacity(this);
-        overlayView.configure(selected, rows, cols, layout, opacity, textOpacity, hudScale);
+        overlayView.configure(selected, rows, cols, layout, opacity, textOpacity, hudScale,
+                Prefs.isFpsTimeline(this));
         if (lastSnapshot != null) overlayView.apply(lastSnapshot);
 
         if (params != null) {

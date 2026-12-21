@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.7 — 5 Hz FPS and optional FPS timeline
+
+- FPS, frame time, and 1% low now sample at **5 Hz (200 ms)** for a more responsive, connected readout
+- CPU, GPU, battery, and power stay at **1 Hz** and are cached between fast ticks
+- Notification updates use wall-clock 5-second timing; layer-health timeout is time-based so faster polling doesn’t make layer switching eager
+- New optional **FPS timeline graph** toggle in **Layout & appearance** (off by default, reset turns it off)
+  - Thin full-width sparkline under the stats, 16 dp tall scaled with HUD size
+  - Rolling 60-second window (300 samples at 5 Hz), newest on the right
+  - Auto-scales with a minimum 15 fps span so peaks and valleys are readable without magnifying 1-fps jitter
+  - Breaks cleanly on `--` gaps, pauses, and layer resets; no axes or labels
+  - Faint area fill, respects HUD text opacity and size
+  - Appears only while the FPS stat is selected
+- Diagnostics reports the FPS timeline toggle
+
 ## v0.1.6 — Floating panel polish and quick opacity
 
 - Removed confusing row/column preset chips; manual Rows/Columns steppers and Fit remain

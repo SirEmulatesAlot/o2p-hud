@@ -86,6 +86,7 @@ public final class SettingsController {
     private final TextView panelTextOpacityValue;
     private final Slider sizeSlider;
     private final TextView sizeValue;
+    private final MaterialSwitch fpsTimelineSwitch;
     private StatsAdapter adapter;
     private ItemTouchHelper itemTouchHelper;
 
@@ -146,6 +147,7 @@ public final class SettingsController {
         panelTextOpacityValue = root.findViewById(R.id.panelTextOpacityValue);
         sizeSlider = root.findViewById(R.id.sizeSlider);
         sizeValue = root.findViewById(R.id.sizeValue);
+        fpsTimelineSwitch = root.findViewById(R.id.fpsTimelineSwitch);
 
         permOverlayStatus = root.findViewById(R.id.permOverlayStatus);
         permUsageStatus = root.findViewById(R.id.permUsageStatus);
@@ -388,6 +390,12 @@ public final class SettingsController {
             refreshOverlay();
         });
 
+        fpsTimelineSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (binding) return;
+            Prefs.setFpsTimeline(context, checked);
+            refreshOverlay();
+        });
+
         root.findViewById(R.id.resetStats).setOnClickListener(v -> {
             Prefs.setOrder(context, Metric.defaultOrder());
             Prefs.setSelected(context, new LinkedHashSet<>(Metric.defaultSelected()));
@@ -400,6 +408,7 @@ public final class SettingsController {
             Prefs.setAdvancedMode(context, false);
             Prefs.setScale(context, 1.0f);
             Prefs.setBurnInProtection(context, true);
+            Prefs.setFpsTimeline(context, false);
             bindFromPrefs();
             refreshOverlay();
             refreshPanelAppearance();
@@ -471,6 +480,7 @@ public final class SettingsController {
         overlaySwitch.setChecked(Prefs.isRunning(context));
         startOnBootSwitch.setChecked(Prefs.startOnBoot(context));
         burnInSwitch.setChecked(Prefs.isBurnInProtection(context));
+        fpsTimelineSwitch.setChecked(Prefs.isFpsTimeline(context));
         layoutToggle.check(Prefs.getLayout(context).equals("list") ? R.id.btnList : R.id.btnGrid);
 
         boolean advanced = Prefs.isAdvancedMode(context);

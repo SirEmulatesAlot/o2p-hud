@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 public final class FpsCollector {
     private static final Pattern PAGE_FLIPS = Pattern.compile("Parcel\\(\\s*([0-9a-fA-F]{8})");
     private static final long RESOLVE_RETRY_MS = 1_500L;
-    private static final int MAX_BAD_TICKS = 2;
+    private static final long BAD_LAYER_TIMEOUT_MS = 1_000L;
 
     private final Context context;
     private final PServerClient shell;
@@ -29,7 +29,7 @@ public final class FpsCollector {
     private String layer;
     private List<String> candidates = new ArrayList<>();
     private int candidateIndex;
-    private int badTicks;
+    private long badSince;
     private long lastResolve;
     private long lastPackageAt;
     private Long lastFlips;
@@ -96,16 +96,16 @@ public final class FpsCollector {
         if (layer != null) {
             Sample fresh = pollLayer();
             if (fresh != null) {
-                badTicks = 0;
+                badSince = 0L;
                 return cache(fresh, now);
             }
 
             // A layer can keep emitting the odd timestamp without producing enough frames
-            // for an FPS value. Count any tick without a usable FPS as unhealthy, so a
-            // half-dead layer cannot pin the HUD to "--" forever.
-            badTicks++;
-            if (badTicks >= MAX_BAD_TICKS) {
-                badTicks = 0;
+            // for an FPS value. Treat a full second without usable FPS as unhealthy, so a
+            // half-dead layer cannot pin the HUD to "--" forever, regardless of poll rate.
+            if (badSince == 0L) badSince = now;
+            if (now - badSince >= BAD_LAYER_TIMEOUT_MS) {
+                badSince = 0L;
                 if (advanceOrResolve(pkg, now)) {
                     fresh = pollLayer();
                     if (fresh != null) {
@@ -176,7 +176,7 @@ public final class FpsCollector {
         layer = null;
         candidates.clear();
         candidateIndex = 0;
-        badTicks = 0;
+        badSince = 0L;
         lastSample = null;
         lastSampleAt = 0L;
         lastPackageAt = 0L;
@@ -189,7 +189,7 @@ public final class FpsCollector {
         foregroundPackage = pkg;
         lastResolve = now;
         candidateIndex = 0;
-        badTicks = 0;
+        badSince = 0L;
         tracker.clear();
         String list = rootLines.run("dumpsys SurfaceFlinger --list");
         candidates = layerCandidates(list, pkg);
