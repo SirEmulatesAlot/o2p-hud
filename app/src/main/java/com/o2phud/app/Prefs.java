@@ -23,7 +23,10 @@ public final class Prefs {
     private static final String KEY_RUNNING = "running";
     private static final String KEY_START_BOOT = "start_boot";
     private static final String KEY_BURN_IN = "burn_in_protection";
-    private static final String KEY_FPS_TIMELINE = "fps_timeline";
+    private static final String KEY_GAP_H = "hud_gap_h";
+    private static final String KEY_GAP_V = "hud_gap_v";
+    private static final String KEY_SNAP_SLOT = "snap_slot";
+    private static final String KEY_LAST_VERTICAL_SIDE = "last_vertical_side";
     private static final String KEY_X = "x";
     private static final String KEY_Y = "y";
     private static final String KEY_SCALE = "hud_scale";
@@ -37,6 +40,19 @@ public final class Prefs {
     public static final float DEFAULT_TEXT_OPACITY = 1.00f;
     public static final String MODE_BASIC = "basic";
     public static final String MODE_ADVANCED = "advanced";
+    public static final float MAX_GAP_DP = 32f;
+    public static final float DEFAULT_GAP_H_DP = 0f;
+    public static final float DEFAULT_GAP_V_DP = 10f;
+    public static final String SNAP_FREE = "free";
+    public static final String SNAP_TOP_CENTER = "top_center";
+    public static final String SNAP_BOTTOM_CENTER = "bottom_center";
+    public static final String SNAP_TOP_LEFT = "top_left";
+    public static final String SNAP_TOP_RIGHT = "top_right";
+    public static final String SNAP_BOTTOM_LEFT = "bottom_left";
+    public static final String SNAP_BOTTOM_RIGHT = "bottom_right";
+    public static final String SNAP_LEFT_MIDDLE = "left_middle";
+    public static final String SNAP_RIGHT_MIDDLE = "right_middle";
+    public static final String SNAP_CENTER = "center";
 
     private Prefs() {}
 
@@ -218,12 +234,40 @@ public final class Prefs {
         sp(context).edit().putBoolean(KEY_BURN_IN, value).apply();
     }
 
-    public static boolean isFpsTimeline(Context context) {
-        return sp(context).getBoolean(KEY_FPS_TIMELINE, false);
+    public static float clampGap(float value) {
+        return Math.max(0f, Math.min(MAX_GAP_DP, value));
     }
 
-    public static void setFpsTimeline(Context context, boolean value) {
-        sp(context).edit().putBoolean(KEY_FPS_TIMELINE, value).apply();
+    public static float getGapH(Context context) {
+        return clampGap(sp(context).getFloat(KEY_GAP_H, DEFAULT_GAP_H_DP));
+    }
+
+    public static void setGapH(Context context, float value) {
+        sp(context).edit().putFloat(KEY_GAP_H, clampGap(value)).apply();
+    }
+
+    public static float getGapV(Context context) {
+        return clampGap(sp(context).getFloat(KEY_GAP_V, DEFAULT_GAP_V_DP));
+    }
+
+    public static void setGapV(Context context, float value) {
+        sp(context).edit().putFloat(KEY_GAP_V, clampGap(value)).apply();
+    }
+
+    public static String getSnapSlot(Context context) {
+        return sp(context).getString(KEY_SNAP_SLOT, SNAP_FREE);
+    }
+
+    public static void setSnapSlot(Context context, String slot) {
+        sp(context).edit().putString(KEY_SNAP_SLOT, slot == null ? SNAP_FREE : slot).apply();
+    }
+
+    public static String getLastVerticalSide(Context context) {
+        return sp(context).getString(KEY_LAST_VERTICAL_SIDE, "");
+    }
+
+    public static void setLastVerticalSide(Context context, String side) {
+        sp(context).edit().putString(KEY_LAST_VERTICAL_SIDE, side == null ? "" : side).apply();
     }
 
     public static int getX(Context context) {

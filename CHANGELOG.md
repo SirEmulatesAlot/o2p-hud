@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.1.9 — Spacing, natural snapping, stable whole-number FPS
+
+- FPS value now displays **whole numbers only** and reserves a fixed 3-digit width so double/triple-digit changes never shift layout
+- Smooth 10 Hz target sweep continues internally; text only updates when the rounded integer changes
+- **Removed the FPS timeline graph** setting and feature entirely
+- New **Item spacing** sliders in Layout & appearance:
+  - **Horizontal spacing**: 0–32 dp (default 0 dp) between Grid columns; disabled in List layout; widens the HUD up to the 92% cap so cells keep their width
+  - **Vertical spacing**: 0–32 dp (default 10 dp) between Grid rows and List items
+  - Live `dp` readouts, live HUD preview, saved prefs, reset defaults; gaps scale with HUD size
+- New **natural snapping**:
+  - Slots: top-center, bottom-center, four corners, left-middle, right-middle, screen center, plus free dragging
+  - **Magnetic drag**: releasing within 48 dp of an eligible slot glides the HUD into place; otherwise stays free
+  - **Snap** button in the Position row picks the best slot for the current shape: wide bars → top-center, tall vertical strips/lists → side-middle, compact grids → nearest corner/center
+  - Tall strips remember the **last chosen side** (left/right middle), defaulting to left-middle if never chosen
+  - Slots only offered when enough negative space remains around the HUD (16 dp fixed edge margins)
+  - **Auto re-snap** when rows/columns/layout/size/spacing change: snapped HUDs stay glued or glide to the natural slot for the new shape; free HUDs stay put
+  - ~180 ms ease-out glide; burn-in pauses during glide and resumes around the snapped anchor
+  - Position row shows the current slot (`Top center`, `Left middle`, `Free`, etc.); snap state persists across restarts; Snap disabled while service is stopped
+- Diagnostics reports gap values and snap slot
+
 ## v0.1.8 — 10 Hz FPS, smooth sweep, inline timeline
 
 - FPS, frame time, and 1% low now poll at **10 Hz (100 ms)**; CPU, GPU, battery, and power remain at 1 Hz

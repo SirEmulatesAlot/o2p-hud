@@ -97,8 +97,10 @@ public final class DiagnosticsReporter {
                     .append(" panelOpacity=").append(Prefs.getPanelOpacity(context))
                     .append(" panelTextOpacity=").append(Prefs.getPanelTextOpacity(context))
                     .append(" appearanceMode=").append(Prefs.isAdvancedMode(context) ? "advanced" : "basic")
-                    .append(" fpsTimeline=").append(Prefs.isFpsTimeline(context))
-                    .append(" scale=").append(Prefs.getScale(context)).append("\n");
+                    .append(" scale=").append(Prefs.getScale(context))
+                    .append(" gapH=").append(Prefs.getGapH(context))
+                    .append(" gapV=").append(Prefs.getGapV(context))
+                    .append(" snap=").append(Prefs.getSnapSlot(context)).append("\n");
             b.append("Selected: ");
             for (Metric m : Prefs.selectedInOrder(context)) b.append(m.id).append(' ');
             b.append("\nOrder: ");

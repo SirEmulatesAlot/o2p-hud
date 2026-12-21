@@ -7,8 +7,9 @@
 An **OLED Friendly HUD** for the **AYN Odin 2 Portal**. No root needed: it runs like an Android service with a Quick Settings tile, a foreground notification, and a draggable performance HUD over games — with a full-screen OLED-black settings UI and slow pixel-shift built to help prevent OLED burn-in.
 
 - **Stats:** presented FPS, frame time, 1% low, CPU load/clock, GPU load/clock, whole-device power draw, battery %, and estimated time left.
-- **Responsive FPS:** FPS, frame time, and 1% low poll at **10 Hz (100 ms)** over a 500 ms window; CPU, GPU, battery, and power stay at 1 Hz. The displayed FPS value smoothly sweeps between targets instead of snapping.
-- **Optional FPS timeline:** toggle **FPS timeline graph** in **Layout & appearance** to add a tiny 10-second sparkline beside the FPS counter (shown while FPS is selected), fixed 0–120 fps scale so peaks and valleys are easy to spot.
+- **Responsive FPS:** FPS, frame time, and 1% low poll at **10 Hz (100 ms)** over a 500 ms window; CPU, GPU, battery, and power stay at 1 Hz. The displayed FPS value sweeps smoothly between targets as a whole number with a fixed 3-digit width, so it never shifts layout.
+- **Item spacing:** **Horizontal spacing** (0–32 dp, default 0 dp) between Grid columns, and **Vertical spacing** (0–32 dp, default 10 dp) between Grid rows / List items. Sliders live in **Layout & appearance**, update the HUD live, scale with HUD size, and Horizontal is disabled in List layout.
+- **Natural snapping:** magnetic drag plus a **Snap** button in the Position row. Slots include top-center, bottom-center, four corners, left/right-middle, and screen center — offered when enough negative space remains around the HUD. Wide bars prefer top-center, tall vertical strips and lists prefer side-middle (remembering your last chosen side, default left), and compact grids prefer the nearest corner or center. Snapped HUDs auto re-snap when shape, size, or spacing changes; free drags stay where you put them. Glides in ~180 ms with 16 dp edge margins.
 - **Burn-in protection:** OLED Friendly HUD slowly shifts the HUD within ±4 dp on a 5×5 grid (2 dp per step, every 30 seconds) so static labels and borders don’t sit on the same OLED pixels. Pauses while dragging, pinching, or when the floating settings panel is open. On by default in **Overlay → Burn-in protection**.
 - **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns) with manual steppers and Fit, list layout, per-stat toggles, and drag-to-reorder.
 - **Resize:** pinch the live HUD with two fingers, or use the HUD size slider.
@@ -51,6 +52,7 @@ No root, Magisk, KernelSU, or Shizuku is required on stock O2P firmware.
 - Some system screens intentionally hide non-system overlays (for example, system Settings). Returning to the game re-resolves the FPS layer.
 - **Basic** opacity mode drives container and text together; switch to **Advanced** to split them. Panel opacity sliders affect only the floating panel, not the full-screen app.
 - The floating panel keeps its size and position while open; if the HUD grows behind it during a live edit, the panel stays usable and the HUD updates behind it. Close and reopen the panel to reposition it around the new HUD shape.
+- **Snapping:** tall vertical strips/list HUDs remember the last side you snapped to (left-middle or right-middle); if you have never chosen a side, they default to left-middle. Horizontal spacing does not apply to List layout. If a HUD is too large to leave enough negative space at a slot, that slot is skipped and Snap falls back to top-left.
 - **Burn-in protection** reduces OLED burn-in risk by moving the HUD over time, but no software setting can guarantee zero burn-in. Static content outside the HUD (game UI, system bars) is not affected by this app.
 - Target device is the AYN Odin 2 Portal. Other AYN Odin devices may work if they expose the same PServerBinder and sysfs layout.
 
@@ -64,7 +66,7 @@ Open **Diagnostics → Refresh** and share the report when reporting a problem. 
 - Foreground package and SurfaceFlinger layer candidates
 - Latency row count and page-flip output
 - CPU/GPU/battery raw readings
-- Saved stat order, grid, appearance mode, opacity, and scale settings
+- Saved stat order, grid, appearance mode, opacity, spacing, scale, snap slot, and burn-in settings
 
 ## Build
 

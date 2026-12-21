@@ -86,7 +86,13 @@ public final class SettingsController {
     private final TextView panelTextOpacityValue;
     private final Slider sizeSlider;
     private final TextView sizeValue;
-    private final MaterialSwitch fpsTimelineSwitch;
+    private final View hudGapHGroup;
+    private final Slider hudGapHSlider;
+    private final Slider hudGapVSlider;
+    private final TextView hudGapHValue;
+    private final TextView hudGapVValue;
+    private final TextView positionValue;
+    private final MaterialButton snapButton;
     private StatsAdapter adapter;
     private ItemTouchHelper itemTouchHelper;
 
@@ -147,7 +153,13 @@ public final class SettingsController {
         panelTextOpacityValue = root.findViewById(R.id.panelTextOpacityValue);
         sizeSlider = root.findViewById(R.id.sizeSlider);
         sizeValue = root.findViewById(R.id.sizeValue);
-        fpsTimelineSwitch = root.findViewById(R.id.fpsTimelineSwitch);
+        hudGapHGroup = root.findViewById(R.id.hudGapHGroup);
+        hudGapHSlider = root.findViewById(R.id.hudGapHSlider);
+        hudGapVSlider = root.findViewById(R.id.hudGapVSlider);
+        hudGapHValue = root.findViewById(R.id.hudGapHValue);
+        hudGapVValue = root.findViewById(R.id.hudGapVValue);
+        positionValue = root.findViewById(R.id.positionValue);
+        snapButton = root.findViewById(R.id.snapButton);
 
         permOverlayStatus = root.findViewById(R.id.permOverlayStatus);
         permUsageStatus = root.findViewById(R.id.permUsageStatus);
@@ -309,6 +321,7 @@ public final class SettingsController {
         layoutToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (binding || !isChecked) return;
             Prefs.setLayout(context, checkedId == R.id.btnList ? "list" : "grid");
+            updateGapControls();
             refreshOverlay();
         });
 
@@ -390,10 +403,24 @@ public final class SettingsController {
             refreshOverlay();
         });
 
-        fpsTimelineSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (binding) return;
-            Prefs.setFpsTimeline(context, checked);
+        hudGapHSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (binding || !fromUser) return;
+            Prefs.setGapH(context, value);
+            hudGapHValue.setText(dpLabel(value));
             refreshOverlay();
+        });
+
+        hudGapVSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (binding || !fromUser) return;
+            Prefs.setGapV(context, value);
+            hudGapVValue.setText(dpLabel(value));
+            refreshOverlay();
+        });
+
+        snapButton.setOnClickListener(v -> {
+            OverlayService.snapIfRunning(context);
+            updatePositionLabel();
+            root.postDelayed(this::updatePositionLabel, 320L);
         });
 
         root.findViewById(R.id.resetStats).setOnClickListener(v -> {
@@ -408,7 +435,8 @@ public final class SettingsController {
             Prefs.setAdvancedMode(context, false);
             Prefs.setScale(context, 1.0f);
             Prefs.setBurnInProtection(context, true);
-            Prefs.setFpsTimeline(context, false);
+            Prefs.setGapH(context, Prefs.DEFAULT_GAP_H_DP);
+            Prefs.setGapV(context, Prefs.DEFAULT_GAP_V_DP);
             bindFromPrefs();
             refreshOverlay();
             refreshPanelAppearance();
@@ -480,7 +508,6 @@ public final class SettingsController {
         overlaySwitch.setChecked(Prefs.isRunning(context));
         startOnBootSwitch.setChecked(Prefs.startOnBoot(context));
         burnInSwitch.setChecked(Prefs.isBurnInProtection(context));
-        fpsTimelineSwitch.setChecked(Prefs.isFpsTimeline(context));
         layoutToggle.check(Prefs.getLayout(context).equals("list") ? R.id.btnList : R.id.btnGrid);
 
         boolean advanced = Prefs.isAdvancedMode(context);
@@ -493,12 +520,19 @@ public final class SettingsController {
         panelTextOpacitySlider.setValue(Prefs.getPanelTextOpacity(context));
         float scale = Prefs.getScale(context);
         sizeSlider.setValue(scale);
+        hudGapHSlider.setValue(Prefs.getGapH(context));
+        hudGapVSlider.setValue(Prefs.getGapV(context));
         updatePercentLabels();
         updateAppearanceVisibility();
+        updateGapControls();
 
         updateGridUi();
         updateServiceStatus();
         binding = false;
+    }
+
+    private static String dpLabel(float value) {
+        return Math.round(value) + " dp";
     }
 
     private void updatePercentLabels() {
@@ -509,6 +543,18 @@ public final class SettingsController {
         panelContainerOpacityValue.setText(percent(panelContainerOpacitySlider.getValue()));
         panelTextOpacityValue.setText(percent(panelTextOpacitySlider.getValue()));
         sizeValue.setText(percent(sizeSlider.getValue()));
+        hudGapHValue.setText(dpLabel(hudGapHSlider.getValue()));
+        hudGapVValue.setText(dpLabel(hudGapVSlider.getValue()));
+    }
+
+    private void updateGapControls() {
+        boolean list = "list".equals(Prefs.getLayout(context));
+        hudGapHSlider.setEnabled(!list);
+        hudGapHGroup.setAlpha(list ? 0.45f : 1f);
+    }
+
+    private void updatePositionLabel() {
+        positionValue.setText(OverlayService.snapSlotLabel(Prefs.getSnapSlot(context)));
     }
 
     private void updateAppearanceVisibility() {
@@ -572,6 +618,8 @@ public final class SettingsController {
     private void refreshOverlay() {
         OverlayService.refreshIfRunning(context);
         PerfTileService.requestUpdate(context);
+        updatePositionLabel();
+        root.postDelayed(this::updatePositionLabel, 320L);
     }
 
     private void refreshHudAppearance() {
@@ -590,6 +638,8 @@ public final class SettingsController {
             overlaySwitch.setChecked(running);
             binding = false;
         }
+        snapButton.setEnabled(running);
+        updatePositionLabel();
         PerfTileService.requestUpdate(context);
     }
 

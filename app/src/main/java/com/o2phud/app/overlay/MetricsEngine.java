@@ -12,7 +12,6 @@ import com.o2phud.app.Prefs;
 import com.o2phud.app.overlay.collectors.BatteryCollector;
 import com.o2phud.app.overlay.collectors.CpuCollector;
 import com.o2phud.app.overlay.collectors.FpsCollector;
-import com.o2phud.app.overlay.collectors.FpsTimeline;
 import com.o2phud.app.overlay.collectors.GpuCollector;
 import com.o2phud.app.shell.PServerClient;
 import com.o2phud.app.shell.RootLines;
@@ -43,7 +42,6 @@ public final class MetricsEngine {
     private final GpuCollector gpu;
     private final BatteryCollector battery;
     private final FpsCollector fps;
-    private final FpsTimeline fpsTimeline = new FpsTimeline();
 
     private MetricsSnapshot slowValues = new MetricsSnapshot();
     private long lastSlowAt;
@@ -124,17 +122,12 @@ public final class MetricsEngine {
                 out.put(Metric.FPS, String.format(Locale.US, "%.1f", s.fps));
                 out.put(Metric.FRAMETIME, s.frameTimeMs == null ? "--" : String.format(Locale.US, "%.1f ms", s.frameTimeMs));
                 out.put(Metric.LOW, s.lowFps == null ? "--" : String.format(Locale.US, "%.0f", s.lowFps));
-                fpsTimeline.add(s.fps);
             } else {
                 out.put(Metric.FPS, "--");
                 out.put(Metric.FRAMETIME, "--");
                 out.put(Metric.LOW, "--");
-                fpsTimeline.add(null);
             }
-        } else {
-            fpsTimeline.clear();
         }
-        out.setFpsTimeline(fpsTimeline.snapshot());
 
         // Slow path: CPU/GPU/battery once per second, or immediately if the selected group changes.
         int slowGroupMask = (wantCpu ? 1 : 0) | (wantGpu ? 2 : 0) | (wantBattery ? 4 : 0);
