@@ -17,6 +17,8 @@ public final class FpsCollector {
     private static final Pattern PAGE_FLIPS = Pattern.compile("Parcel\\(\\s*([0-9a-fA-F]{8})");
     private static final long RESOLVE_RETRY_MS = 1_500L;
     private static final long BAD_LAYER_TIMEOUT_MS = 1_000L;
+    private static final long PACKAGE_QUERY_INTERVAL_MS = 900L;
+    private static final long LOW_FPS_INTERVAL_MS = 1_000L;
 
     private final Context context;
     private final PServerClient shell;
@@ -26,12 +28,16 @@ public final class FpsCollector {
     private final String launcherPackage;
 
     private String foregroundPackage;
+    private String cachedQueriedPackage;
+    private long lastPackageQuery;
     private String layer;
     private List<String> candidates = new ArrayList<>();
     private int candidateIndex;
     private long badSince;
     private long lastResolve;
     private long lastPackageAt;
+    private Float cachedLowFps;
+    private long lowComputedAt;
     private Long lastFlips;
     private long lastFlipsAt;
     private Sample lastSample;
@@ -61,9 +67,11 @@ public final class FpsCollector {
         if (resetRequested) {
             resetRequested = false;
             resetAll();
+            lastPackageQuery = 0L;
+            cachedQueriedPackage = null;
         }
 
-        String pkg = UsageAccess.foregroundPackage(context);
+        String pkg = queriedForegroundPackage(now);
 
         // UsageStats can briefly return null during activity transitions. Keep the last
         // foreground package for a few seconds instead of blanking FPS.
@@ -94,7 +102,7 @@ public final class FpsCollector {
         }
 
         if (layer != null) {
-            Sample fresh = pollLayer();
+            Sample fresh = pollLayer(now);
             if (fresh != null) {
                 badSince = 0L;
                 return cache(fresh, now);
@@ -107,7 +115,7 @@ public final class FpsCollector {
             if (now - badSince >= BAD_LAYER_TIMEOUT_MS) {
                 badSince = 0L;
                 if (advanceOrResolve(pkg, now)) {
-                    fresh = pollLayer();
+                    fresh = pollLayer(now);
                     if (fresh != null) {
                         return cache(fresh, now);
                     }
@@ -132,7 +140,16 @@ public final class FpsCollector {
                 || "com.android.systemui".equals(pkg);
     }
 
-    private Sample pollLayer() {
+    /** UsageStats is comparatively expensive; at 10 Hz polling query it about once per second. */
+    private String queriedForegroundPackage(long now) {
+        if (lastPackageQuery == 0L || now - lastPackageQuery >= PACKAGE_QUERY_INTERVAL_MS) {
+            lastPackageQuery = now;
+            cachedQueriedPackage = UsageAccess.foregroundPackage(context);
+        }
+        return cachedQueriedPackage;
+    }
+
+    private Sample pollLayer(long now) {
         if (layer == null) return null;
         String out = rootLines.run("dumpsys SurfaceFlinger --latency " + RootLines.shellQuote(layer));
         List<Long> presents = parseLatency(out);
@@ -143,7 +160,12 @@ public final class FpsCollector {
         if (after == null || after.equals(before)) return null;
         Float fps = tracker.fps();
         if (fps == null) return null;
-        return new Sample(fps, tracker.frameTimeMs(), tracker.onePercentLow(), layer);
+        // 1% low uses up to 30 s of history; recomputing it at 1 Hz is plenty.
+        if (lowComputedAt == 0L || now - lowComputedAt >= LOW_FPS_INTERVAL_MS) {
+            cachedLowFps = tracker.onePercentLow();
+            lowComputedAt = now;
+        }
+        return new Sample(fps, tracker.frameTimeMs(), cachedLowFps, layer);
     }
 
     private boolean advanceOrResolve(String pkg, long now) {
@@ -151,6 +173,8 @@ public final class FpsCollector {
         if (candidateIndex < candidates.size()) {
             layer = candidates.get(candidateIndex);
             tracker.clear();
+            cachedLowFps = null;
+            lowComputedAt = 0L;
             return true;
         }
         // Re-list SurfaceFlinger layers instead of trusting a stale candidate list. The
@@ -183,6 +207,8 @@ public final class FpsCollector {
         lastResolve = 0L;
         lastFlips = null;
         lastFlipsAt = 0L;
+        cachedLowFps = null;
+        lowComputedAt = 0L;
     }
 
     private void resolveLayer(String pkg, long now) {
@@ -191,6 +217,8 @@ public final class FpsCollector {
         candidateIndex = 0;
         badSince = 0L;
         tracker.clear();
+        cachedLowFps = null;
+        lowComputedAt = 0L;
         String list = rootLines.run("dumpsys SurfaceFlinger --list");
         candidates = layerCandidates(list, pkg);
         layer = candidates.isEmpty() ? null : candidates.get(0);

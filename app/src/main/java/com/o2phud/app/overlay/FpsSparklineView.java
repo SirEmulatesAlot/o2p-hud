@@ -11,9 +11,12 @@ import android.view.View;
 
 import androidx.core.graphics.ColorUtils;
 
-/** Tiny FPS-only timeline drawn as an antialiased polyline with a faint area fill. */
+/**
+ * Compact FPS-only timeline: fixed 0-120 fps vertical scale, newest sample on the right,
+ * clean polyline with a faint area fill and no axes or labels.
+ */
 public final class FpsSparklineView extends View {
-    private static final float MIN_SPAN_FPS = 15f;
+    private static final float MAX_FPS = 120f;
 
     private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -72,32 +75,11 @@ public final class FpsSparklineView extends View {
         int n = samples.length;
         if (w <= 0f || h <= 0f || n < 2) return;
 
-        float min = Float.MAX_VALUE;
-        float max = -Float.MAX_VALUE;
         int valid = 0;
         for (float v : samples) {
-            if (Float.isNaN(v)) continue;
-            if (v < min) min = v;
-            if (v > max) max = v;
-            valid++;
+            if (!Float.isNaN(v)) valid++;
         }
         if (valid < 2) return;
-
-        float lo = min;
-        float hi = max;
-        if (hi - lo < MIN_SPAN_FPS) {
-            float mid = (lo + hi) * 0.5f;
-            lo = mid - MIN_SPAN_FPS * 0.5f;
-            hi = mid + MIN_SPAN_FPS * 0.5f;
-            if (lo < 0f) {
-                hi += -lo;
-                lo = 0f;
-            }
-        }
-        float pad = (hi - lo) * 0.08f;
-        lo = Math.max(0f, lo - pad);
-        hi = hi + pad;
-        if (hi <= lo) hi = lo + 1f;
 
         float sw = Math.max(1f, linePaint.getStrokeWidth());
         float top = sw;
@@ -120,9 +102,9 @@ public final class FpsSparklineView extends View {
                 }
                 continue;
             }
+            float clamped = Math.max(0f, Math.min(MAX_FPS, v));
             float x = left + (right - left) * i / (n - 1);
-            float y = top + (hi - v) / (hi - lo) * (bottom - top);
-            y = Math.max(top, Math.min(bottom, y));
+            float y = top + (MAX_FPS - clamped) / MAX_FPS * (bottom - top);
             if (!inRun) {
                 linePath.moveTo(x, y);
                 fillPath.moveTo(x, h);

@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.1.8 — 10 Hz FPS, smooth sweep, inline timeline
+
+- FPS, frame time, and 1% low now poll at **10 Hz (100 ms)**; CPU, GPU, battery, and power remain at 1 Hz
+- FPS averaging window shortened to 500 ms (falls back to 1 s if too few frames arrive) for a snappier target value
+- Displayed FPS value now **sweeps smoothly** between 10 Hz targets:
+  - Lightweight exponential follower (~90 ms time constant, no overshoot) refreshed at up to ~30 fps
+  - First sample initializes directly; `--` resets immediately; animation stops when HUD is hidden or detached
+  - Frame time and 1% low continue updating at poll rate without tweening
+- Reduced 10 Hz overhead:
+  - UsageStats foreground-package lookup throttled to ~0.9 s
+  - 1% low recomputed about once per second and cached between ticks
+- FPS timeline graph redesigned:
+  - Short **10-second** window (100 samples at 10 Hz)
+  - Fixed **0–120 fps** vertical scale, clamped, no auto-zoom, no axes/labels
+  - Now lives inside the FPS cell beside the counter in both Grid and List layouts instead of a full-width strip underneath
+  - Scaled with HUD size with a minimum size lock (~26×14 dp) so it stays readable at 60% HUD size
+  - Same **Layout & appearance → FPS timeline graph** toggle (off by default)
+
 ## v0.1.7 — 5 Hz FPS and optional FPS timeline
 
 - FPS, frame time, and 1% low now sample at **5 Hz (200 ms)** for a more responsive, connected readout

@@ -7,6 +7,8 @@ import java.util.List;
 
 public final class FpsTracker {
     private static final long WINDOW_NS = 30_000_000_000L;
+    private static final long FPS_WINDOW_NS = 500_000_000L;
+    private static final long FPS_FALLBACK_WINDOW_NS = 1_000_000_000L;
     private final ArrayDeque<Long> presents = new ArrayDeque<>();
 
     public void add(List<Long> values) {
@@ -38,11 +40,17 @@ public final class FpsTracker {
     public Float fps() {
         Long newest = presents.peekLast();
         if (newest == null) return null;
+        Float fast = fpsInWindow(newest, FPS_WINDOW_NS);
+        if (fast != null) return fast;
+        return fpsInWindow(newest, FPS_FALLBACK_WINDOW_NS);
+    }
+
+    private Float fpsInWindow(long newest, long windowNs) {
         long count = 0;
         long first = 0;
         long last = 0;
         for (long p : presents) {
-            if (newest - p <= 1_000_000_000L) {
+            if (newest - p <= windowNs) {
                 if (count == 0) first = p;
                 last = p;
                 count++;

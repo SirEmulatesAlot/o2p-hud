@@ -5,12 +5,12 @@ import android.os.SystemClock;
 import java.util.Arrays;
 
 /**
- * Rolling FPS history for the optional HUD sparkline. At the 5 Hz FPS cadence, 300 slots
- * cover 60 seconds. NaN entries mark missing FPS or paused gaps so the graph breaks cleanly.
+ * Rolling FPS history for the optional HUD sparkline. At the 10 Hz FPS cadence, 100 slots
+ * cover 10 seconds. NaN entries mark missing FPS or paused gaps so the graph breaks cleanly.
  */
 public final class FpsTimeline {
-    public static final int CAPACITY = 300;
-    private static final long GAP_MS = 700L;
+    public static final int CAPACITY = 100;
+    private static final long GAP_MS = 350L;
 
     private final float[] ring = new float[CAPACITY];
     private int next;

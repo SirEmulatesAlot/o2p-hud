@@ -7,8 +7,8 @@
 An **OLED Friendly HUD** for the **AYN Odin 2 Portal**. No root needed: it runs like an Android service with a Quick Settings tile, a foreground notification, and a draggable performance HUD over games — with a full-screen OLED-black settings UI and slow pixel-shift built to help prevent OLED burn-in.
 
 - **Stats:** presented FPS, frame time, 1% low, CPU load/clock, GPU load/clock, whole-device power draw, battery %, and estimated time left.
-- **Responsive FPS:** FPS, frame time, and 1% low update at **5 Hz (200 ms)**; CPU, GPU, battery, and power stay at 1 Hz.
-- **Optional FPS timeline:** toggle **FPS timeline graph** in **Layout & appearance** to add a thin 60-second sparkline under the stats (shown while FPS is selected), auto-scaled so peaks and valleys are easy to spot.
+- **Responsive FPS:** FPS, frame time, and 1% low poll at **10 Hz (100 ms)** over a 500 ms window; CPU, GPU, battery, and power stay at 1 Hz. The displayed FPS value smoothly sweeps between targets instead of snapping.
+- **Optional FPS timeline:** toggle **FPS timeline graph** in **Layout & appearance** to add a tiny 10-second sparkline beside the FPS counter (shown while FPS is selected), fixed 0–120 fps scale so peaks and valleys are easy to spot.
 - **Burn-in protection:** OLED Friendly HUD slowly shifts the HUD within ±4 dp on a 5×5 grid (2 dp per step, every 30 seconds) so static labels and borders don’t sit on the same OLED pixels. Pauses while dragging, pinching, or when the floating settings panel is open. On by default in **Overlay → Burn-in protection**.
 - **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns) with manual steppers and Fit, list layout, per-stat toggles, and drag-to-reorder.
 - **Resize:** pinch the live HUD with two fingers, or use the HUD size slider.

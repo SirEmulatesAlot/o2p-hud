@@ -135,7 +135,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Thin 60-second sparkline under the stats. Appears when FPS is shown."
+            android:text="Small 10-second sparkline beside the FPS value, fixed 0–120 fps scale. Appears when FPS is shown."
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 

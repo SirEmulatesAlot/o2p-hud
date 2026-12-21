@@ -25,8 +25,8 @@ public final class MetricsEngine {
         void onSample(MetricsSnapshot snapshot);
     }
 
-    /** FPS updates at 5 Hz so the readout feels connected to the game. */
-    private static final long FAST_TICK_MS = 200L;
+    /** FPS updates at 10 Hz; the HUD smoothly sweeps between these targets. */
+    private static final long FAST_TICK_MS = 100L;
     /** CPU, GPU, battery and power stay at 1 Hz. */
     private static final long SLOW_INTERVAL_MS = 1_000L;
 
@@ -117,7 +117,7 @@ public final class MetricsEngine {
 
         MetricsSnapshot out = new MetricsSnapshot();
 
-        // Fast path: FPS/frame time/1% low every 200 ms.
+        // Fast path: FPS/frame time/1% low every 100 ms.
         if (wantFps) {
             FpsCollector.Sample s = fps.sample(true);
             if (s != null && s.fps != null) {
