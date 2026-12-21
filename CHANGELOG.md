@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.0 — FPS LED tach, true horizontal spacing
+
+- FPS now always displays **three zero-padded digits** (`000`–`120`, clamped at 120 Hz) with tabular numerals and a reserved 3-digit width, so the FPS cell never shifts
+- New **12-segment LED tach** integrated into the FPS cell (option G from the previews):
+  - 12 rounded ticks, 10 fps each, spanning 0–120 fps
+  - **Grid:** sits directly beneath the 3-digit value, same width as the 3-digit block; **FPS** label and value stay exactly where they were
+  - **List:** sits directly beneath the right-aligned FPS value; label stays left, value stays right-aligned
+  - Leading segment fills smoothly with the swept FPS value; each newly completed segment flashes briefly brighter and then settles to light blue; falling FPS drains smoothly
+  - Lit count matches `round(fps / 10)` at rest (`047` → 5, `081` → 8, `100` → 10, `120` → 12); unavailable `--` shows the unlit track only
+  - Scales with HUD size and respects Text opacity
+- **Horizontal item spacing reworked** in Layout & appearance:
+  - Grid columns are now sized to their own widest item instead of stretched across a fixed-width bar, so **0 dp packs items tightly** and every added dp becomes a real, visible gap between columns (0–32 dp)
+  - HUD width is content-driven (`padding + columns + gaps`), capped at 92% of the screen / 16 dp snap margins
+  - Vertical spacing behavior is unchanged
+
 ## v0.1.9 — Spacing, natural snapping, stable whole-number FPS
 
 - FPS value now displays **whole numbers only** and reserves a fixed 3-digit width so double/triple-digit changes never shift layout

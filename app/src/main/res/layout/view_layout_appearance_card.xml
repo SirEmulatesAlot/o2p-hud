@@ -148,7 +148,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Gap between stat items; scales with HUD size. Horizontal applies to Grid layout."
+            android:text="Real gap between stat items; scales with HUD size. 0 dp packs columns tight; higher values spread them apart. Horizontal applies to Grid layout."
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 

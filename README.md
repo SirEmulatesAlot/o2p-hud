@@ -7,8 +7,8 @@
 An **OLED Friendly HUD** for the **AYN Odin 2 Portal**. No root needed: it runs like an Android service with a Quick Settings tile, a foreground notification, and a draggable performance HUD over games — with a full-screen OLED-black settings UI and slow pixel-shift built to help prevent OLED burn-in.
 
 - **Stats:** presented FPS, frame time, 1% low, CPU load/clock, GPU load/clock, whole-device power draw, battery %, and estimated time left.
-- **Responsive FPS:** FPS, frame time, and 1% low poll at **10 Hz (100 ms)** over a 500 ms window; CPU, GPU, battery, and power stay at 1 Hz. The displayed FPS value sweeps smoothly between targets as a whole number with a fixed 3-digit width, so it never shifts layout.
-- **Item spacing:** **Horizontal spacing** (0–32 dp, default 0 dp) between Grid columns, and **Vertical spacing** (0–32 dp, default 10 dp) between Grid rows / List items. Sliders live in **Layout & appearance**, update the HUD live, scale with HUD size, and Horizontal is disabled in List layout.
+- **Responsive FPS:** FPS, frame time, and 1% low poll at **10 Hz (100 ms)** over a 500 ms window; CPU, GPU, battery, and power stay at 1 Hz. FPS is shown as a zero-padded **3-digit** value (`000`–`120`, clamped at 120 Hz) that sweeps smoothly between targets, with a **12-segment LED tach** under the value (10 fps per segment, 0–120). The leading segment fills with the sweep, completed segments flash briefly, and drops drain smoothly. The label and value stay in the same place as every other stat.
+- **Item spacing:** **Horizontal spacing** (0–32 dp, default 0 dp) sets real gaps between Grid columns — 0 dp packs columns tight and each dp visibly spreads them apart (columns are sized to their widest item and the HUD widens with them). **Vertical spacing** (0–32 dp, default 10 dp) sets the gap between Grid rows / List items. Sliders live in **Layout & appearance**, update the HUD live, scale with HUD size, and Horizontal is disabled in List layout.
 - **Natural snapping:** magnetic drag plus a **Snap** button in the Position row. Slots include top-center, bottom-center, four corners, left/right-middle, and screen center — offered when enough negative space remains around the HUD. Wide bars prefer top-center, tall vertical strips and lists prefer side-middle (remembering your last chosen side, default left), and compact grids prefer the nearest corner or center. Snapped HUDs auto re-snap when shape, size, or spacing changes; free drags stay where you put them. Glides in ~180 ms with 16 dp edge margins.
 - **Burn-in protection:** OLED Friendly HUD slowly shifts the HUD within ±4 dp on a 5×5 grid (2 dp per step, every 30 seconds) so static labels and borders don’t sit on the same OLED pixels. Pauses while dragging, pinching, or when the floating settings panel is open. On by default in **Overlay → Burn-in protection**.
 - **Layout:** exact rows × columns grid (1–5 rows, 1–6 columns) with manual steppers and Fit, list layout, per-stat toggles, and drag-to-reorder.
@@ -110,6 +110,7 @@ app/src/main/java/com/o2phud/app/
 ├── overlay/
 │   ├── OverlayService.java
 │   ├── OverlayHudView.java
+│   ├── FpsLedTachView.java
 │   ├── SettingsPanelWindow.java
 │   ├── MetricsEngine.java
 │   └── collectors/

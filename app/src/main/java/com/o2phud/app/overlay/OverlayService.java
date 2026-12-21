@@ -362,22 +362,24 @@ public class OverlayService extends Service {
         String layout = Prefs.getLayout(this);
         float opacity = Prefs.getOpacity(this);
         float textOpacity = Prefs.getTextOpacity(this);
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int[] usable = new int[2];
+        usableSize(usable);
+        int maxWidth = Math.max(dp(90), Math.min(Math.round(dm.widthPixels * 0.92f),
+                usable[0] - 2 * dp(SNAP_MARGIN_DP)));
         overlayView.configure(selected, rows, cols, layout, opacity, textOpacity, hudScale,
-                Prefs.getGapH(this), Prefs.getGapV(this));
+                Prefs.getGapH(this), Prefs.getGapV(this), maxWidth);
         if (lastSnapshot != null) overlayView.apply(lastSnapshot);
 
         if (params != null) {
-            int usedCols = OverlayHudView.usedColumns(cols, selected.size(), layout);
-            float baseFrac = "list".equals(layout) ? 0.34f : 0.10f + usedCols * 0.13f;
-            DisplayMetrics dm = getResources().getDisplayMetrics();
-            int baseWidth = Math.round(dm.widthPixels * Math.min(0.92f, baseFrac * hudScale));
-            // Horizontal item spacing widens the HUD so cells keep their width, up to the 92% cap.
-            int gapExtra = 0;
-            if (!"list".equals(layout) && usedCols > 1) {
-                gapExtra = Math.round(dp(Prefs.getGapH(this)) * hudScale * (usedCols - 1));
+            if ("list".equals(layout)) {
+                int baseWidth = Math.round(dm.widthPixels * Math.min(0.92f, 0.34f * hudScale));
+                params.width = Math.max(dp(90), Math.min(maxWidth, baseWidth));
+            } else {
+                // Grid width is content-driven: tight at 0 dp horizontal spacing, and every
+                // added dp of spacing becomes a real gap between columns.
+                params.width = Math.max(dp(90), Math.min(maxWidth, overlayView.getDesiredWidthPx()));
             }
-            int maxWidth = Math.round(dm.widthPixels * 0.92f);
-            params.width = Math.max(dp(90), Math.min(maxWidth, baseWidth + gapExtra));
             applyHudPosition();
             if (Prefs.SNAP_FREE.equals(Prefs.getSnapSlot(this))) {
                 lastShapeClass = shapeClassForPrefs();
